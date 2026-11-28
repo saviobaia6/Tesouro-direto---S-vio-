@@ -1,4 +1,4 @@
-import { KeyRound, Lock, ShieldCheck, UserPlus } from "lucide-react";
+import { Eye, EyeOff, KeyRound, Lock, ShieldCheck, UserPlus } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { useAuth } from "../context/AuthContext.tsx";
 import { BrandLogo } from "./BrandLogo.tsx";
@@ -31,8 +31,10 @@ export function AuthGate({
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [token, setToken] = useState("");
   const [newPassword, setNewPassword] = useState("");
+  const [showNewPassword, setShowNewPassword] = useState(false);
   const [recoveryStep, setRecoveryStep] = useState<"request" | "confirm">("request");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -181,16 +183,26 @@ export function AuthGate({
               <label htmlFor="setup-pass" className="mb-1.5 block text-xs font-semibold text-[#F8FAFC]">
                 Senha Forte (mínimo 8 caracteres)
               </label>
-              <input
-                id="setup-pass"
-                type="password"
-                required
-                minLength={8}
-                autoComplete="new-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="min-h-[44px] w-full rounded-xl border border-[#334155] bg-[#0B1120] px-3.5 py-2.5 text-sm text-[#F8FAFC] focus:border-[#10B981] focus:outline-none"
-              />
+              <div className="relative">
+                <input
+                  id="setup-pass"
+                  type={showPassword ? "text" : "password"}
+                  required
+                  minLength={8}
+                  autoComplete="new-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="min-h-[44px] w-full rounded-xl border border-[#334155] bg-[#0B1120] pl-3.5 pr-12 py-2.5 text-sm text-[#F8FAFC] focus:border-[#10B981] focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? "Ocultar senha" : "Ver senha"}
+                  className="absolute right-1 top-1/2 -translate-y-1/2 flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg text-[#94A3B8] hover:text-[#F8FAFC] transition-colors cursor-pointer"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4 text-[#F59E0B]" /> : <Eye className="h-4 w-4 text-[#10B981]" />}
+                </button>
+              </div>
             </div>
 
             <button
@@ -250,15 +262,25 @@ export function AuthGate({
                   <label htmlFor="login-pass" className="mb-1.5 block text-xs font-semibold text-[#F8FAFC]">
                     Senha
                   </label>
-                  <input
-                    id="login-pass"
-                    type="password"
-                    required
-                    autoComplete="current-password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="min-h-[44px] w-full rounded-xl border border-[#334155] bg-[#0B1120] px-3.5 py-2.5 text-sm text-[#F8FAFC] focus:border-[#10B981] focus:outline-none"
-                  />
+                  <div className="relative">
+                    <input
+                      id="login-pass"
+                      type={showPassword ? "text" : "password"}
+                      required
+                      autoComplete="current-password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      className="min-h-[44px] w-full rounded-xl border border-[#334155] bg-[#0B1120] pl-3.5 pr-12 py-2.5 text-sm text-[#F8FAFC] focus:border-[#10B981] focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      aria-label={showPassword ? "Ocultar senha" : "Ver senha"}
+                      className="absolute right-1 top-1/2 -translate-y-1/2 flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg text-[#94A3B8] hover:text-[#F8FAFC] transition-colors cursor-pointer"
+                    >
+                      {showPassword ? <EyeOff className="h-4 w-4 text-[#F59E0B]" /> : <Eye className="h-4 w-4 text-[#10B981]" />}
+                    </button>
+                  </div>
                 </div>
 
                 <button
@@ -305,16 +327,26 @@ export function AuthGate({
                   <label htmlFor="reg-pass" className="mb-1.5 block text-xs font-semibold text-[#F8FAFC]">
                     Senha (mínimo 8 caracteres)
                   </label>
-                  <input
-                    id="reg-pass"
-                    type="password"
-                    required
-                    minLength={8}
-                    autoComplete="new-password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="min-h-[44px] w-full rounded-xl border border-[#334155] bg-[#0B1120] px-3.5 py-2.5 text-sm text-[#F8FAFC] focus:border-[#10B981] focus:outline-none"
-                  />
+                  <div className="relative">
+                    <input
+                      id="reg-pass"
+                      type={showPassword ? "text" : "password"}
+                      required
+                      minLength={8}
+                      autoComplete="new-password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      className="min-h-[44px] w-full rounded-xl border border-[#334155] bg-[#0B1120] pl-3.5 pr-12 py-2.5 text-sm text-[#F8FAFC] focus:border-[#10B981] focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      aria-label={showPassword ? "Ocultar senha" : "Ver senha"}
+                      className="absolute right-1 top-1/2 -translate-y-1/2 flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg text-[#94A3B8] hover:text-[#F8FAFC] transition-colors cursor-pointer"
+                    >
+                      {showPassword ? <EyeOff className="h-4 w-4 text-[#F59E0B]" /> : <Eye className="h-4 w-4 text-[#10B981]" />}
+                    </button>
+                  </div>
                 </div>
 
                 <button
@@ -363,15 +395,25 @@ export function AuthGate({
                       <label htmlFor="rec-newpass" className="mb-1.5 block text-xs font-semibold text-[#F8FAFC]">
                         Nova Senha (mínimo 8 caracteres)
                       </label>
-                      <input
-                        id="rec-newpass"
-                        type="password"
-                        required
-                        minLength={8}
-                        value={newPassword}
-                        onChange={(e) => setNewPassword(e.target.value)}
-                        className="min-h-[44px] w-full rounded-xl border border-[#334155] bg-[#0B1120] px-3.5 py-2.5 text-sm text-[#F8FAFC] focus:border-[#10B981] focus:outline-none"
-                      />
+                      <div className="relative">
+                        <input
+                          id="rec-newpass"
+                          type={showNewPassword ? "text" : "password"}
+                          required
+                          minLength={8}
+                          value={newPassword}
+                          onChange={(e) => setNewPassword(e.target.value)}
+                          className="min-h-[44px] w-full rounded-xl border border-[#334155] bg-[#0B1120] pl-3.5 pr-12 py-2.5 text-sm text-[#F8FAFC] focus:border-[#10B981] focus:outline-none"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowNewPassword((prev) => !prev)}
+                          aria-label={showNewPassword ? "Ocultar nova senha" : "Ver nova senha"}
+                          className="absolute right-1 top-1/2 -translate-y-1/2 flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg text-[#94A3B8] hover:text-[#F8FAFC] transition-colors cursor-pointer"
+                        >
+                          {showNewPassword ? <EyeOff className="h-4 w-4 text-[#F59E0B]" /> : <Eye className="h-4 w-4 text-[#10B981]" />}
+                        </button>
+                      </div>
                     </div>
                   </>
                 )}

@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext.tsx";
 import { BrandLogo } from "./BrandLogo.tsx";
+import { PWAInstallButton } from "./PWAInstallButton.tsx";
 
 export type ModuleId =
   | "dashboard"
@@ -203,6 +204,9 @@ export function Sidebar({
                 );
               })}
             </nav>
+            <div className="px-4 pb-2">
+              <PWAInstallButton variant="menuItem" />
+            </div>
 
             <div className="border-t border-[#334155] bg-[#0B1120] p-4">
               {authenticated && user ? (

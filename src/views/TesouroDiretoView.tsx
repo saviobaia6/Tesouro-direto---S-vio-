@@ -21,6 +21,7 @@ import {
 import type { Data } from "plotly.js-dist-min";
 import { useEffect, useMemo, useState } from "react";
 import { PlotlyChart } from "../components/PlotlyChart.tsx";
+import { TesouroAccordionCard } from "../components/TesouroAccordionCard.tsx";
 import { classifyTesouroModality } from "../server/finance/taxAndCustody.ts";
 import type {
   MacroIndicators,
@@ -1076,239 +1077,57 @@ export function TesouroDiretoView({
                   isTopNetAbsolute: key === topNetKey,
                   isTopRealReturn: key === topRealKey,
                 });
-                const toneStyle = TONE_STYLES[semaphore.tone];
                 const isSelectedCompare = compareKeys.includes(key);
                 const isInBasket = basket.some((b) => b.key === key);
-                const isTaxOpen = Boolean(expandedTaxKeys[key]);
 
-                const ObjectiveIcon =
+                const tipoCard: "SELIC" | "IPCA" | "PREFIXADO" | "RENDA_EDUC" =
+                  mod.modality === "SELIC"
+                    ? "SELIC"
+                    : mod.modality === "RENDA_MAIS" || mod.modality === "EDUCA_MAIS"
+                      ? "RENDA_EDUC"
+                      : mod.modality === "PREFIXADO" || mod.modality === "PREFIXADO_JUROS"
+                        ? "PREFIXADO"
+                        : "IPCA";
+
+                const statusSemaforo: "IDEAL" | "ALERTA_MERCADO" | "LONGO_PRAZO" | "MAIOR_RETORNO" =
                   semaphore.tone === "amber"
-                    ? AlertTriangle
-                    : semaphore.tone === "purple" && horizon === "vencimento" && key === topNetKey
-                      ? Award
-                      : mod.modality === "SELIC"
-                        ? ShieldCheck
-                        : mod.modality === "RENDA_MAIS" || mod.modality === "EDUCA_MAIS"
-                          ? GraduationCap
-                          : mod.modality === "PREFIXADO" || mod.modality === "PREFIXADO_JUROS"
-                            ? Lock
-                            : TrendingUp;
+                    ? "ALERTA_MERCADO"
+                    : semaphore.tone === "purple"
+                      ? "MAIOR_RETORNO"
+                      : semaphore.tone === "blue"
+                        ? "LONGO_PRAZO"
+                        : "IDEAL";
+
+                const prazoSimuladoLabel =
+                  REDEMPTION_HORIZONS.find((h) => h.id === horizon)?.label ?? "No Vencimento";
 
                 return (
-                  <article
+                  <TesouroAccordionCard
                     key={key}
-                    className={`flex flex-col justify-between rounded-2xl border ${toneStyle.border} bg-[#1E293B] p-4 sm:p-5 space-y-4`}
-                  >
-                    <div className="space-y-3">
-                      {/* Cabeçalho do Card + Checkbox Comparação */}
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="flex items-start gap-2.5 min-w-0">
-                          <div className={`mt-0.5 rounded-xl p-2 shrink-0 ${toneStyle.iconBg}`}>
-                            <ObjectiveIcon className="h-5 w-5" />
-                          </div>
-                          <div className="min-w-0">
-                            <h3 className="font-['Plus_Jakarta_Sans'] text-base font-bold text-[#F8FAFC] leading-snug">
-                              {offer.tipoTitulo}
-                            </h3>
-                            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-[#94A3B8]">
-                              <span className="font-mono tabular-nums">
-                                Venc. {fmtDate(offer.dataVencimento)}
-                              </span>
-                              <span aria-hidden="true">·</span>
-                              <span className="font-mono tabular-nums">
-                                {num(offer.prazoAnos, 1)} anos
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-
-                        <label className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-xl border border-[#334155] bg-[#0B1120] px-2.5 py-1 text-xs font-semibold text-[#F8FAFC] hover:border-[#10B981]">
-                          <input
-                            type="checkbox"
-                            checked={isSelectedCompare}
-                            onChange={() => toggleCompareKey(key)}
-                            className="h-4 w-4 accent-[#10B981]"
-                          />
-                          <span>Comparar</span>
-                        </label>
-                      </div>
-
-                      {/* Selo Dinâmico do Semáforo */}
-                      <div className={`flex items-start gap-2 rounded-xl border px-3 py-2 text-xs font-semibold leading-snug ${toneStyle.badgeBg}`}>
-                        {semaphore.tone === "emerald" ? (
-                          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
-                        ) : semaphore.tone === "amber" ? (
-                          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-                        ) : (
-                          <ObjectiveIcon className="mt-0.5 h-4 w-4 shrink-0" />
-                        )}
-                        <span>{semaphore.badgeText}</span>
-                      </div>
-
-                      {/* Taxa Contratada & PU */}
-                      <div className="grid grid-cols-2 gap-2.5 rounded-xl border border-[#334155]/80 bg-[#0B1120] p-3">
-                        <div>
-                          <div className="text-xs text-[#94A3B8]">Taxa Contratada</div>
-                          <div className={`mt-0.5 font-mono text-base font-bold tabular-nums ${toneStyle.accentText}`}>
-                            {offer.taxaFormatada}
-                          </div>
-                        </div>
-                        <div className="text-right">
-                          <div className="text-xs text-[#94A3B8]">Objetivo</div>
-                          <div className="mt-0.5 text-xs font-semibold text-[#F8FAFC]">
-                            {semaphore.goalLabel}
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Seletor Individual de Prazo de Resgate */}
-                      <div className="space-y-1.5">
-                        <div className="text-xs font-semibold text-[#94A3B8]">
-                          Simular resgate em:
-                        </div>
-                        <div className="grid grid-cols-5 gap-1 rounded-xl border border-[#334155] bg-[#0B1120] p-1">
-                          {REDEMPTION_HORIZONS.map((h) => (
-                            <button
-                              key={h.id}
-                              type="button"
-                              onClick={() =>
-                                setCardHorizons((prev) => ({ ...prev, [key]: h.id }))
-                              }
-                              className={`min-h-[34px] rounded-lg px-1 py-1 text-xs font-semibold transition-colors ${
-                                horizon === h.id
-                                  ? "bg-[#10B981] text-[#0B1120]"
-                                  : "text-[#94A3B8] hover:text-[#F8FAFC]"
-                              }`}
-                            >
-                              {h.shortLabel}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-
-                      {/* Destaque Valor Líquido no Bolso */}
-                      <div className="rounded-xl border border-[#10B981]/30 bg-[#0B1120] p-3.5">
-                        <div className="flex items-baseline justify-between gap-2">
-                          <span className="text-xs font-semibold text-[#94A3B8]">
-                            Valor Líquido Final no Bolso
-                          </span>
-                          <span className="font-mono text-xs tabular-nums text-[#94A3B8]">
-                            {sim.effectiveDays}d ({sim.businessDays} d.u.)
-                          </span>
-                        </div>
-                        <div className="mt-1 flex flex-wrap items-baseline justify-between gap-2">
-                          <span className="font-mono text-2xl font-extrabold tabular-nums text-[#10B981]">
-                            {brl(sim.netValue)}
-                          </span>
-                          <span className="font-mono text-xs font-bold tabular-nums text-[#10B981]">
-                            Lucro {signedBrl(sim.netProfit)} ({signedPct(sim.netReturnPct)})
-                          </span>
-                        </div>
-
-                        {sim.iofAlert && (
-                          <div className="mt-2 flex items-center gap-1.5 rounded-lg border border-[#F59E0B]/40 bg-[#F59E0B]/10 px-2.5 py-1.5 text-xs font-semibold text-[#F59E0B]">
-                            <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-                            <span>{sim.iofAlert}</span>
-                          </div>
-                        )}
-
-                        {semaphore.mtmWarning && horizon === "vencimento" && (
-                          <div className="mt-2 flex items-start gap-1.5 text-xs text-[#94A3B8]">
-                            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#F59E0B]" />
-                            <span>{semaphore.mtmWarning}</span>
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Accordion Expansível para Detalhes de Impostos (IOF / IR / Custódia B3) */}
-                      <div className="rounded-xl border border-[#334155] bg-[#0B1120]/70">
-                        <button
-                          type="button"
-                          aria-expanded={isTaxOpen}
-                          onClick={() =>
-                            setExpandedTaxKeys((prev) => ({ ...prev, [key]: !prev[key] }))
-                          }
-                          className="flex min-h-[42px] w-full items-center justify-between px-3 py-2 text-xs font-semibold text-[#F8FAFC]"
-                        >
-                          <span>Detalhes de Bruto, IOF, IR e Custódia B3</span>
-                          {isTaxOpen ? (
-                            <ChevronUp className="h-4 w-4 text-[#94A3B8]" />
-                          ) : (
-                            <ChevronDown className="h-4 w-4 text-[#94A3B8]" />
-                          )}
-                        </button>
-                        {isTaxOpen && (
-                          <div className="space-y-1.5 border-t border-[#334155] px-3 py-2.5 text-xs">
-                            <div className="flex justify-between font-mono tabular-nums">
-                              <span className="font-sans text-[#94A3B8]">Valor Bruto Estimado</span>
-                              <span className="text-[#F8FAFC]">{brl(sim.grossValue)}</span>
-                            </div>
-                            <div className="flex justify-between font-mono tabular-nums">
-                              <span className="font-sans text-[#94A3B8]">
-                                IOF ({pct(sim.iofRatePct, 0)})
-                              </span>
-                              <span className="text-[#F59E0B]">-{brl(sim.iofAmount)}</span>
-                            </div>
-                            <div className="flex justify-between font-mono tabular-nums">
-                              <span className="font-sans text-[#94A3B8]">
-                                IR Regressivo ({pct(sim.irRatePct, 1)})
-                              </span>
-                              <span className="text-[#F8FAFC]">-{brl(sim.irAmount)}</span>
-                            </div>
-                            <div className="flex justify-between font-mono tabular-nums">
-                              <span className="font-sans text-[#94A3B8]">
-                                Custódia B3 ({pct(sim.custodyAnnualRatePct)} a.a.)
-                              </span>
-                              <span className="text-[#F8FAFC]">-{brl(sim.custodyFee)}</span>
-                            </div>
-                            <div className="flex justify-between border-t border-[#334155]/70 pt-1.5 font-mono tabular-nums">
-                              <span className="font-sans text-[#94A3B8]">Ganho Real vs IPCA</span>
-                              <span className="text-[#60A5FA]">
-                                {signedPct(sim.realReturnPct)} ({pct(sim.realAnnualizedPct)} a.a.)
-                              </span>
-                            </div>
-                            <p className="pt-1 text-xs text-[#94A3B8]">{sim.custodyDescription}</p>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Ações Inferiores do Card */}
-                    <div className="flex items-center justify-between gap-2 border-t border-[#334155] pt-3">
-                      <button
-                        type="button"
-                        onClick={() => toggleBasketItem(key)}
-                        className={`inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition-colors ${
-                          isInBasket
-                            ? "border-[#10B981] bg-[#10B981]/15 text-[#10B981]"
-                            : "border-[#F59E0B]/50 bg-[#0B1120] text-[#F59E0B] hover:bg-[#F59E0B]/10"
-                        }`}
-                      >
-                        {isInBasket ? (
-                          <>
-                            <Check className="h-4 w-4" />
-                            Na Cesta
-                          </>
-                        ) : (
-                          <>
-                            <Plus className="h-4 w-4" />
-                            Adicionar à Cesta
-                          </>
-                        )}
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSelectedTitleKey(key);
-                          setTab("historico");
-                        }}
-                        className="min-h-[42px] rounded-xl border border-[#334155] bg-[#0B1120] px-3 py-2 text-xs font-semibold text-[#F8FAFC] hover:border-[#10B981]"
-                      >
-                        Histórico
-                      </button>
-                    </div>
-                  </article>
+                    id={key}
+                    nome={offer.tipoTitulo}
+                    tipo={tipoCard}
+                    taxaFormatada={offer.taxaFormatada}
+                    vencimento={fmtDate(offer.dataVencimento)}
+                    valorAporte={quickAmount}
+                    valorBruto={sim.grossValue}
+                    valorLiquido={sim.netValue}
+                    iof={sim.iofAmount}
+                    ir={sim.irAmount}
+                    taxaB3={sim.custodyFee}
+                    prazoSimuladoLabel={prazoSimuladoLabel}
+                    statusSemaforo={statusSemaforo}
+                    seloTexto={semaphore.badgeText}
+                    selecionadoComparar={isSelectedCompare}
+                    onToggleComparar={toggleCompareKey}
+                    onAdicionarCesta={() => toggleBasketItem(key)}
+                    isInBasket={isInBasket}
+                    currentHorizon={horizon}
+                    onSelectHorizon={(h) => setCardHorizons((prev) => ({ ...prev, [key]: h }))}
+                    horizonsList={REDEMPTION_HORIZONS}
+                    iofAlert={sim.iofAlert}
+                    prazoAnos={offer.prazoAnos}
+                  />
                 );
               })}
 

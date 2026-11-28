@@ -1,0 +1,312 @@
+
+1. Card Expansível Ergonômico para Renda Fixa (src/components/TesouroAccordionCard.tsx)
+
+Este componente resolve o excesso de informação no celular: ele ocupa pouca altura na tela com os 3 dados principais (Nome/Ícone, Valor Líquido e Rentabilidade) e expande suavemente ao toque para revelar impostos (IOF, IR, B3), alertas de marcação a mercado e ações.
+tsx
+import React, { useState } from 'react';
+import {
+  ShieldCheck,
+  TrendingUp,
+  Lock,
+  GraduationCap,
+  ChevronDown,
+  AlertTriangle,
+  PlusCircle,
+  CheckCircle2,
+} from 'lucide-react';
+
+export interface TesouroCardProps {
+  id: string;
+  nome: string;
+  tipo: 'SELIC' | 'IPCA' | 'PREFIXADO' | 'RENDA_EDUC';
+  taxaFormatada: string;
+  vencimento: string;
+  valorAporte: number;
+  valorBruto: number;
+  valorLiquido: number;
+  iof: number;
+  ir: number;
+  taxaB3: number;
+  prazoSimuladoLabel: string;
+  statusSemaforo: 'IDEAL' | 'ALERTA_MERCADO' | 'LONGO_PRAZO' | 'MAIOR_RETORNO';
+  seloTexto: string;
+  selecionadoComparar?: boolean;
+  onToggleComparar?: (id: string) => void;
+  onAdicionarCesta?: (id: string) => void;
+}
+
+const CONFIG_VISUAL = {
+  SELIC: {
+    icon: ShieldCheck,
+    border: 'border-l-emerald-500',
+    iconBg: 'bg-emerald-500/15 text-emerald-400',
+  },
+  IPCA: {
+    icon: TrendingUp,
+    border: 'border-l-sky-500',
+    iconBg: 'bg-sky-500/15 text-sky-400',
+  },
+  PREFIXADO: {
+    icon: Lock,
+    border: 'border-l-purple-500',
+    iconBg: 'bg-purple-500/15 text-purple-400',
+  },
+  RENDA_EDUC: {
+    icon: GraduationCap,
+    border: 'border-l-amber-500',
+    iconBg: 'bg-amber-500/15 text-amber-400',
+  },
+};
+
+const SEMAFORO_BADGE = {
+  IDEAL: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
+  ALERTA_MERCADO: 'bg-amber-500/15 text-amber-400 border-amber-500/30',
+  LONGO_PRAZO: 'bg-sky-500/15 text-sky-400 border-sky-500/30',
+  MAIOR_RETORNO: 'bg-purple-500/15 text-purple-400 border-purple-500/30',
+};
+
+export const TesouroAccordionCard: React.FC<TesouroCardProps> = ({
+  id,
+  nome,
+  tipo,
+  taxaFormatada,
+  vencimento,
+  valorAporte,
+  valorBruto,
+  valorLiquido,
+  iof,
+  ir,
+  taxaB3,
+  prazoSimuladoLabel,
+  statusSemaforo,
+  seloTexto,
+  selecionadoComparar,
+  onToggleComparar,
+  onAdicionarCesta,
+}) => {
+  const [expandido, setExpandido] = useState(false);
+  const visual = CONFIG_VISUAL[tipo];
+  const Icone = visual.icon;
+  const lucroLiquido = valorLiquido - valorAporte;
+  const rentabilidadeLiquidaPct = valorAporte > 0 ? (lucroLiquido / valorAporte) * 100 : 0;
+
+  const formatBRL = (val: number) =>
+    val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+  const handleToggle = () => {
+    if (typeof navigator !== 'undefined' && navigator.vibrate) {
+      navigator.vibrate(10);
+    }
+    setExpandido((prev) => !prev);
+  };
+
+  return (
+    <div
+      className={`rounded-2xl bg-[#111827] border border-[#1F2937] border-l-4 ${visual.border} transition-all duration-200 overflow-hidden`}
+    >
+      {/* Cabeçalho Compacto (Área de toque >= 44px) */}
+      <button
+        type="button"
+        onClick={handleToggle}
+        className="w-full text-left p-4 flex items-center justify-between gap-3 min-h-[72px] active:bg-[#1E293B]/60 transition-colors"
+      >
+        <div className="flex items-center gap-3 min-w-0">
+          <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${visual.iconBg}`}>
+            <Icone className="w-5 h-5" />
+          </div>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-[15px] font-semibold text-slate-50 truncate">{nome}</span>
+            </div>
+            <div className="flex items-center gap-2 mt-1">
+              <span className="text-xs font-medium text-slate-400 tabular-nums">{taxaFormatada}</span>
+              <span className="text-slate-600">•</span>
+              <span className="text-xs text-slate-400 tabular-nums">Venc. {vencimento}</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2.5 shrink-0">
+          <div className="text-right">
+            <div className="text-[15px] font-bold text-slate-50 tabular-nums">
+              {formatBRL(valorLiquido)}
+            </div>
+            <div
+              className={`text-xs font-semibold tabular-nums ${
+                lucroLiquido >= 0 ? 'text-emerald-400' : 'text-rose-400'
+              }`}
+            >
+              {lucroLiquido >= 0 ? '+' : ''}
+              {formatBRL(lucroLiquido)} ({rentabilidadeLiquidaPct.toFixed(2)}%)
+            </div>
+          </div>
+          <ChevronDown
+            className={`w-5 h-5 text-slate-400 transition-transform duration-200 ${
+              expandido ? 'rotate-180 text-slate-200' : ''
+            }`}
+          />
+        </div>
+      </button>
+
+      {/* Selo Semântico Dinâmico */}
+      <div className="px-4 pb-3 flex items-center justify-between gap-2">
+        <span
+          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border ${SEMAFORO_BADGE[statusSemaforo]}`}
+        >
+          {statusSemaforo === 'ALERTA_MERCADO' ? (
+            <AlertTriangle className="w-3.5 h-3.5" />
+          ) : (
+            <CheckCircle2 className="w-3.5 h-3.5" />
+          )}
+          {seloTexto}
+        </span>
+        <span className="text-[11px] text-slate-400">Resgate em: {prazoSimuladoLabel}</span>
+      </div>
+
+      {/* Painel Sanfona Expansível (Detalhes Tributários e Ações) */}
+      {expandido && (
+        <div className="px-4 pb-4 pt-3 border-t border-[#1F2937] bg-[#0B1120]/60 space-y-3 animate-fadeIn">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+            <div className="p-2.5 rounded-xl bg-[#111827] border border-[#1F2937]">
+              <span className="text-slate-400 block">Valor Bruto</span>
+              <span className="text-slate-100 font-semibold tabular-nums mt-0.5 block">
+                {formatBRL(valorBruto)}
+              </span>
+            </div>
+            <div className="p-2.5 rounded-xl bg-[#111827] border border-[#1F2937]">
+              <span className="text-slate-400 block">IOF (Curto Prazo)</span>
+              <span className="text-amber-400 font-semibold tabular-nums mt-0.5 block">
+                -{formatBRL(iof)}
+              </span>
+            </div>
+            <div className="p-2.5 rounded-xl bg-[#111827] border border-[#1F2937]">
+              <span className="text-slate-400 block">IR Regressivo</span>
+              <span className="text-rose-400 font-semibold tabular-nums mt-0.5 block">
+                -{formatBRL(ir)}
+              </span>
+            </div>
+            <div className="p-2.5 rounded-xl bg-[#111827] border border-[#1F2937]">
+              <span className="text-slate-400 block">Custódia B3</span>
+              <span className="text-slate-300 font-semibold tabular-nums mt-0.5 block">
+                -{formatBRL(taxaB3)}
+              </span>
+            </div>
+          </div>
+
+          {statusSemaforo === 'ALERTA_MERCADO' && (
+            <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-xs text-amber-300 flex items-start gap-2">
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>
+                <strong>Atenção à Marcação a Mercado:</strong> Este título só garante a taxa contratada no vencimento ({vencimento}). Resgates antecipados podem oscilar.
+              </span>
+            </div>
+          )}
+
+          {/* Botões Ergônomicos (Altura >= 44px) */}
+          <div className="flex items-center gap-2 pt-1">
+            {onToggleComparar && (
+              <button
+                type="button"
+                onClick={() => onToggleComparar(id)}
+                className={`flex-1 min-h-[44px] rounded-xl text-xs font-semibold border transition-colors ${
+                  selecionadoComparar
+                    ? 'bg-sky-500/20 border-sky-500 text-sky-300'
+                    : 'bg-[#1E293B] border-[#334155] text-slate-200 hover:bg-[#334155]'
+                }`}
+              >
+                {selecionadoComparar ? '✓ Na Comparação' : 'Comparar Título'}
+              </button>
+            )}
+            {onAdicionarCesta && (
+              <button
+                type="button"
+                onClick={() => onAdicionarCesta(id)}
+                className="flex-1 min-h-[44px] rounded-xl text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 flex items-center justify-center gap-1.5 transition-colors"
+              >
+                <PlusCircle className="w-4 h-4" />
+                Incluir na Cesta
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+Use o código com cuidado.
+
+2. Configuração de Gráficos Fintech (src/components/PlotlyChart.tsx)
+
+Para eliminar a poluição visual e evitar que o dedo tampe os números no celular, aplique este padrão de configuração para gráficos de Evolução Patrimonial e Sparklines:
+tsx
+// Padrão de Layout Plotly Fintech (Limpo, Responsivo e sem Poluição)
+export const fintechLineLayout = (titulo?: string) => ({
+  title: titulo ? { text: titulo, font: { color: '#F8FAFC', size: 14 } } : undefined,
+  paper_bgcolor: 'transparent',
+  plot_bgcolor: 'transparent',
+  margin: { l: 8, r: 8, t: 28, b: 24 },
+  showlegend: false,
+  hovermode: 'x unified' as const,
+  hoverlabel: {
+    bgcolor: '#1E293B',
+    bordercolor: '#334155',
+    font: { color: '#F8FAFC', family: 'Inter, sans-serif', size: 12 },
+  },
+  xaxis: {
+    showgrid: false,
+    zeroline: false,
+    color: '#94A3B8',
+    tickfont: { size: 11 },
+    fixedrange: true, // Evita zoom acidental ao rolar a tela no celular
+  },
+  yaxis: {
+    showgrid: true,
+    gridcolor: 'rgba(148, 163, 184, 0.08)',
+    zeroline: false,
+    color: '#94A3B8',
+    tickfont: { size: 11 },
+    side: 'right' as const, // Valores à direita ficam mais próximos do polegar
+    fixedrange: true,
+  },
+});
+
+export const fintechChartConfig = {
+  responsive: true,
+  displayModeBar: false, // Remove a barra de ferramentas técnica do Plotly
+  scrollZoom: false,
+};
+
+// Configuração para Mini-Gráfico (Sparkline de 40px nos cards de Selic/CDI/IPCA)
+export const sparklineLayout = {
+  paper_bgcolor: 'transparent',
+  plot_bgcolor: 'transparent',
+  margin: { l: 0, r: 0, t: 2, b: 2 },
+  showlegend: false,
+  xaxis: { visible: false, fixedrange: true },
+  yaxis: { visible: false, fixedrange: true },
+};
+Use o código com cuidado.
+
+3. Prompt Final Unificado para a sua IA Aplicar Tudo
+
+Envie este comando final para a sua IA integrar o card acima, o Smart Sticky Header retrátil e as regras visuais no seu projeto:
+text
+Atue como um Engenheiro Front-End Sênior especialista em Fintechs. Aplique os seguintes refinamentos finais de ergonomia, gráficos e recolhimento no projeto "Sávio CDI":
+
+1. COMPONENTE DE CARD EXPANSÍVEL (`src/components/TesouroAccordionCard.tsx`)
+- Crie o componente `TesouroAccordionCard` com design sanfona (accordion), faixa lateral colorida por objetivo (Verde Selic, Azul IPCA+, Roxo Prefixado, Dourado Renda+), selo dinâmico de semáforo baseado no prazo de resgate (`1 Dia`, `3 Meses`, `6 Meses`, `1 Ano`, `Vencimento`), feedback tátil (`navigator.vibrate(10)`) e detalhamento tributário interno (Bruto, IOF, IR Regressivo, B3).
+- Substitua os cards estáticos da `TesouroDiretoView.tsx` por este componente.
+
+2. SMART STICKY HEADER RETRÁTIL NO MOBILE (`src/App.tsx` ou `DashboardView.tsx`)
+- Adicione um listener de scroll (`window.scrollY`). Quando o usuário rolar para baixo (`> 80px`), recolha suavemente o cabeçalho mobile para uma barra compacta de `48px` de altura contendo apenas o Patrimônio Total (respeitando o modo privacidade) e um botão rápido de Filtro/Simulação. Quando rolar para cima, expanda novamente.
+
+3. GRÁFICOS FINTECH SEM POLUIÇÃO (`src/components/PlotlyChart.tsx`)
+- Aplique `displayModeBar: false`, `fixedrange: true` nos eixos (para não travar o scroll vertical no celular), eixo Y posicionado à direita (`side: 'right'`), grades sutis (`rgba(148, 163, 184, 0.08)`) e hover unificado (`hovermode: 'x unified'`) com fundo `#1E293B`.
+- Adicione um modo `sparkline` (altura `40px`, sem eixos) para exibir a tendência dos últimos 30 dias nos cards de indicadores (Selic, CDI, IPCA).
+
+4. PADRONIZAÇÃO TIPOGRÁFICA E ERGONOMIA (`src/index.css`)
+- Garanta `font-variant-numeric: tabular-nums` em todos os valores monetários e percentuais, contraste elevado (`#090D16` fundo, `#111827` cards) e altura mínima de `44px` (`min-h-[44px]`) em todos os elementos interativos no mobile.
+Use o código com cuidado.
+Se desejar, posso gerar também:
+• O código do Smart Sticky Header pronto em React/TypeScript para você colar no App.tsx
+• O código do Bottom Sheet reutilizável para os filtros e notificações no celular

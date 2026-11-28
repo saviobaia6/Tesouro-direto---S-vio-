@@ -3,6 +3,57 @@ import Plotly, { type Config, type Data, type Layout } from "plotly.js-dist-min"
 import { useEffect, useRef, useState } from "react";
 import { downloadCsv, fmtDateTime } from "../utils/formatters.ts";
 
+// Padrão de Layout Plotly Fintech (Limpo, Responsivo e sem Poluição)
+export const fintechLineLayout = (titulo?: string): Partial<Layout> => ({
+  title: titulo ? { text: titulo, font: { color: "#F8FAFC", size: 14 } } : undefined,
+  paper_bgcolor: "transparent",
+  plot_bgcolor: "transparent",
+  margin: { l: 8, r: 8, t: 28, b: 24 },
+  showlegend: false,
+  hovermode: "x unified" as const,
+  hoverlabel: {
+    bgcolor: "#1E293B",
+    bordercolor: "#334155",
+    font: { color: "#F8FAFC", family: "DM Sans, sans-serif", size: 12 },
+  },
+  xaxis: {
+    showgrid: false,
+    zeroline: false,
+    color: "#94A3B8",
+    tickfont: { size: 11, family: "JetBrains Mono, monospace" },
+    fixedrange: true, // Evita zoom acidental ao rolar a tela no celular
+  },
+  yaxis: {
+    showgrid: true,
+    gridcolor: "rgba(148, 163, 184, 0.08)",
+    zeroline: false,
+    color: "#94A3B8",
+    tickfont: { size: 11, family: "JetBrains Mono, monospace" },
+    side: "right" as const, // Valores à direita ficam mais próximos do polegar
+    fixedrange: true,
+  },
+});
+
+export const fintechChartConfig: Partial<Config> = {
+  responsive: true,
+  displayModeBar: false, // Remove a barra de ferramentas técnica do Plotly
+  displaylogo: false,
+  scrollZoom: false,
+  locale: "pt-BR",
+};
+
+// Configuração para Mini-Gráfico (Sparkline de 40px nos cards de Selic/CDI/IPCA)
+export const sparklineLayout: Partial<Layout> = {
+  paper_bgcolor: "transparent",
+  plot_bgcolor: "transparent",
+  margin: { l: 0, r: 0, t: 2, b: 2 },
+  showlegend: false,
+  hovermode: false,
+  dragmode: false,
+  xaxis: { visible: false, fixedrange: true },
+  yaxis: { visible: false, fixedrange: true },
+};
+
 interface CsvExportConfig {
   filename: string;
   headers: string[];
@@ -19,6 +70,7 @@ interface PlotlyChartProps {
   updatedAt?: string | null;
   csvExport?: CsvExportConfig;
   emptyMessage?: string;
+  sparkline?: boolean;
 }
 
 export function PlotlyChart({
@@ -31,6 +83,7 @@ export function PlotlyChart({
   updatedAt,
   csvExport,
   emptyMessage,
+  sparkline = false,
 }: PlotlyChartProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [isMobile, setIsMobile] = useState<boolean>(() =>
@@ -43,57 +96,64 @@ export function PlotlyChart({
     return () => window.removeEventListener("resize", onResize);
   }, []);
 
-  const effectiveHeight = isMobile ? Math.min(height, 275) : height;
+  const effectiveHeight = sparkline ? (height || 40) : (isMobile ? Math.min(height, 275) : height);
 
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
 
+    const baseFintechLayout = sparkline
+      ? { ...sparklineLayout }
+      : {
+          paper_bgcolor: "transparent",
+          plot_bgcolor: "transparent",
+          font: {
+            family: "DM Sans, system-ui, sans-serif",
+            color: "#F8FAFC",
+            size: isMobile ? 11 : 12,
+          },
+          margin: isMobile ? { t: 24, r: 8, b: 32, l: 8 } : { t: 28, r: 16, b: 36, l: 16 },
+          hovermode: "x unified" as const,
+          dragmode: false,
+          hoverlabel: {
+            bgcolor: "#1E293B",
+            bordercolor: "#334155",
+            font: { color: "#F8FAFC", family: "JetBrains Mono, monospace", size: 12 },
+          },
+          legend: {
+            orientation: "h" as const,
+            yanchor: "bottom" as const,
+            y: 1.02,
+            xanchor: "left" as const,
+            x: 0,
+            font: { color: "#F8FAFC", size: isMobile ? 11 : 12 },
+          },
+          xaxis: {
+            showgrid: false,
+            zeroline: false,
+            color: "#94A3B8",
+            tickfont: { family: "JetBrains Mono, monospace", size: isMobile ? 11 : 12, color: "#94A3B8" },
+            fixedrange: true,
+          },
+          yaxis: {
+            showgrid: true,
+            gridcolor: "rgba(148, 163, 184, 0.08)",
+            zeroline: false,
+            color: "#94A3B8",
+            side: "right" as const,
+            tickfont: { family: "JetBrains Mono, monospace", size: isMobile ? 11 : 12, color: "#94A3B8" },
+            fixedrange: true,
+          },
+        };
+
     const mergedLayout: Partial<Layout> = {
-      paper_bgcolor: "#1E293B",
-      plot_bgcolor: "#1E293B",
-      font: {
-        family: "DM Sans, system-ui, sans-serif",
-        color: "#F8FAFC",
-        size: isMobile ? 11 : 12,
-      },
-      margin: isMobile ? { t: 24, r: 10, b: 38, l: 44 } : { t: 28, r: 20, b: 48, l: 64 },
-      hovermode: isMobile ? "closest" : "x unified",
-      dragmode: isMobile ? false : "zoom",
-      hoverlabel: {
-        bgcolor: "#0B1120",
-        bordercolor: "#10B981",
-        font: { color: "#F8FAFC", family: "JetBrains Mono, monospace", size: 12 },
-      },
-      legend: {
-        orientation: "h",
-        yanchor: "bottom",
-        y: 1.02,
-        xanchor: "left",
-        x: 0,
-        font: { color: "#F8FAFC", size: isMobile ? 11 : 12 },
-      },
-      xaxis: {
-        gridcolor: "#334155",
-        zerolinecolor: "#334155",
-        tickfont: { family: "JetBrains Mono, monospace", size: isMobile ? 11 : 12, color: "#94A3B8" },
-      },
-      yaxis: {
-        gridcolor: "#334155",
-        zerolinecolor: "#334155",
-        tickfont: { family: "JetBrains Mono, monospace", size: isMobile ? 11 : 12, color: "#94A3B8" },
-      },
+      ...baseFintechLayout,
       ...layout,
       height: effectiveHeight,
     };
 
     const config: Partial<Config> = {
-      responsive: true,
-      displaylogo: false,
-      displayModeBar: isMobile ? false : "hover",
-      modeBarButtonsToRemove: ["lasso2d", "select2d", "autoScale2d"],
-      scrollZoom: false,
-      locale: "pt-BR",
+      ...fintechChartConfig,
     };
 
     let isDisposed = false;
@@ -147,7 +207,7 @@ export function PlotlyChart({
         // Ignore purge errors
       }
     };
-  }, [data, layout, effectiveHeight, isMobile]);
+  }, [data, layout, effectiveHeight, isMobile, sparkline]);
 
   return (
     <section
@@ -201,3 +261,51 @@ export function PlotlyChart({
     </section>
   );
 }
+
+export interface SparklineProps {
+  data: number[];
+  color?: string;
+  fillColor?: string;
+  height?: number;
+  className?: string;
+}
+
+export function FintechSparkline({
+  data,
+  color = "#10B981",
+  fillColor = "rgba(16, 185, 129, 0.12)",
+  height = 40,
+  className = "",
+}: SparklineProps) {
+  const points = data.length > 1 ? data : data.length === 1 ? [data[0], data[0]] : [10, 10];
+  const min = Math.min(...points);
+  const max = Math.max(...points);
+  const range = max - min || 0.01;
+  const paddingY = 4;
+  const h = height - paddingY * 2;
+  const w = 120;
+
+  const coords = points.map((val, idx) => {
+    const x = (idx / (points.length - 1 || 1)) * w;
+    const y = paddingY + h - ((val - min) / range) * h;
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  });
+
+  const pathD = `M ${coords.join(" L ")}`;
+  const areaD = `${pathD} L ${w},${height} L 0,${height} Z`;
+
+  return (
+    <div className={`w-full overflow-hidden ${className}`} style={{ height: `${height}px` }}>
+      <svg
+        viewBox={`0 0 ${w} ${height}`}
+        className="w-full h-full"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        <path d={areaD} fill={fillColor} />
+        <path d={pathD} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </div>
+  );
+}
+

@@ -2,6 +2,7 @@ import { Eye, EyeOff } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { AuthGate } from "./components/AuthGate.tsx";
 import { BrandLogo } from "./components/BrandLogo.tsx";
+import { PWAInstallButton } from "./components/PWAInstallButton.tsx";
 import { NotificationBell } from "./components/NotificationBell.tsx";
 import { MobileBottomNav, NAV_ITEMS, Sidebar, type ModuleId } from "./components/Sidebar.tsx";
 import { AuthProvider } from "./context/AuthContext.tsx";
@@ -101,6 +102,7 @@ function AppShell() {
         <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[#334155] bg-[#0B1120]/95 px-4 backdrop-blur-md md:hidden print:hidden">
           <BrandLogo variant="compact" />
           <div className="flex items-center gap-2">
+            <PWAInstallButton variant="compact" />
             <button
               type="button"
               onClick={toggleHideBalances}
@@ -135,6 +137,7 @@ function AppShell() {
           </div>
 
           <div className="flex items-center gap-3 shrink-0">
+            <PWAInstallButton variant="default" />
             <button
               type="button"
               onClick={toggleHideBalances}

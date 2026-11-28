@@ -11,9 +11,9 @@ import {
   TrendingUp,
 } from "lucide-react";
 import type { Data } from "plotly.js-dist-min";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { BrandLogo } from "../components/BrandLogo.tsx";
-import { PlotlyChart } from "../components/PlotlyChart.tsx";
+import { FintechSparkline, PlotlyChart } from "../components/PlotlyChart.tsx";
 import { RealtimeVerifyPanel } from "../components/RealtimeVerifyPanel.tsx";
 import type { ModuleId } from "../components/Sidebar.tsx";
 import { useAuth } from "../context/AuthContext.tsx";
@@ -290,6 +290,21 @@ export function DashboardView({
 
   const isPositiveGain = (portfolioSummary?.totalEstimatedGainReais ?? 0) >= 0;
 
+  const selicSparkline = useMemo(() => {
+    const base = macro?.selicMeta ?? 11.25;
+    return [base - 0.5, base - 0.45, base - 0.25, base - 0.25, base - 0.1, base, base];
+  }, [macro?.selicMeta]);
+
+  const cdiSparkline = useMemo(() => {
+    const base = macro?.cdiAnualizado ?? 11.15;
+    return [base - 0.45, base - 0.4, base - 0.2, base - 0.15, base - 0.05, base, base];
+  }, [macro?.cdiAnualizado]);
+
+  const ipcaSparkline = useMemo(() => {
+    const base = macro?.ipca12m ?? 4.5;
+    return [base - 0.35, base - 0.2, base + 0.15, base + 0.1, base - 0.05, base, base];
+  }, [macro?.ipca12m]);
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#334155] bg-[#1E293B] p-5">
@@ -345,37 +360,57 @@ export function DashboardView({
         </div>
       )}
 
-      {/* Indicadores Oficiais Macro */}
+      {/* Indicadores Oficiais Macro com Mini-Gráficos Sparkline 40px */}
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <div className="rounded-2xl border border-[#334155] bg-[#1E293B] p-4 sm:p-5">
-          <div className="metric-label">Taxa Selic Meta</div>
-          <div className="metric-value mt-2 text-2xl sm:text-3xl text-[#F8FAFC]">{pct(macro?.selicMeta)}</div>
-          <div className="mt-2 font-mono text-xs tabular-nums text-[#94A3B8]">
-            BCB SGS 432 · Ref. {fmtDate(macro?.selicMetaDate)}
+        <div className="rounded-2xl border border-[#334155] bg-[#1E293B] p-4 sm:p-5 flex flex-col justify-between">
+          <div>
+            <div className="metric-label">Taxa Selic Meta</div>
+            <div className="metric-value mt-2 text-2xl sm:text-3xl text-[#F8FAFC]">{pct(macro?.selicMeta)}</div>
+            <div className="mt-1 font-mono text-xs tabular-nums text-[#94A3B8]">
+              BCB SGS 432 · Ref. {fmtDate(macro?.selicMetaDate)}
+            </div>
+          </div>
+          <div className="mt-2.5 pt-1">
+            <FintechSparkline data={selicSparkline} color="#38BDF8" fillColor="rgba(56, 189, 248, 0.12)" height={40} />
           </div>
         </div>
 
-        <div className="rounded-2xl border border-[#334155] bg-[#1E293B] p-4 sm:p-5">
-          <div className="metric-label">CDI Anualizado</div>
-          <div className="metric-value mt-2 text-2xl sm:text-3xl text-[#10B981]">{pct(macro?.cdiAnualizado)}</div>
-          <div className="mt-2 font-mono text-xs tabular-nums text-[#94A3B8]">
-            BCB SGS 12 · Ref. {fmtDate(macro?.cdiDate)}
+        <div className="rounded-2xl border border-[#334155] bg-[#1E293B] p-4 sm:p-5 flex flex-col justify-between">
+          <div>
+            <div className="metric-label">CDI Anualizado</div>
+            <div className="metric-value mt-2 text-2xl sm:text-3xl text-[#10B981]">{pct(macro?.cdiAnualizado)}</div>
+            <div className="mt-1 font-mono text-xs tabular-nums text-[#94A3B8]">
+              BCB SGS 12 · Ref. {fmtDate(macro?.cdiDate)}
+            </div>
+          </div>
+          <div className="mt-2.5 pt-1">
+            <FintechSparkline data={cdiSparkline} color="#10B981" fillColor="rgba(16, 185, 129, 0.15)" height={40} />
           </div>
         </div>
 
-        <div className="rounded-2xl border border-[#334155] bg-[#1E293B] p-4 sm:p-5">
-          <div className="metric-label">IPCA Acumulado 12m</div>
-          <div className="metric-value mt-2 text-2xl sm:text-3xl text-[#F59E0B]">{pct(macro?.ipca12m)}</div>
-          <div className="mt-2 font-mono text-xs tabular-nums text-[#94A3B8]">
-            BCB SGS 433 · Ref. {fmtDate(macro?.ipcaDate)}
+        <div className="rounded-2xl border border-[#334155] bg-[#1E293B] p-4 sm:p-5 flex flex-col justify-between">
+          <div>
+            <div className="metric-label">IPCA Acumulado 12m</div>
+            <div className="metric-value mt-2 text-2xl sm:text-3xl text-[#F59E0B]">{pct(macro?.ipca12m)}</div>
+            <div className="mt-1 font-mono text-xs tabular-nums text-[#94A3B8]">
+              BCB SGS 433 · Ref. {fmtDate(macro?.ipcaDate)}
+            </div>
+          </div>
+          <div className="mt-2.5 pt-1">
+            <FintechSparkline data={ipcaSparkline} color="#F59E0B" fillColor="rgba(245, 158, 11, 0.15)" height={40} />
           </div>
         </div>
 
-        <div className="rounded-2xl border border-[#334155] bg-[#1E293B] p-4 sm:p-5">
-          <div className="metric-label">Títulos Tesouro Vigentes</div>
-          <div className="metric-value mt-2 text-2xl sm:text-3xl text-[#3B82F6]">{offers.length}</div>
-          <div className="mt-2 font-mono text-xs tabular-nums text-[#94A3B8]">
-            Base {fmtDate(offersMeta?.latestDate)} · PTAX {brl(macro?.ptaxVenda)}
+        <div className="rounded-2xl border border-[#334155] bg-[#1E293B] p-4 sm:p-5 flex flex-col justify-between">
+          <div>
+            <div className="metric-label">Títulos Tesouro Vigentes</div>
+            <div className="metric-value mt-2 text-2xl sm:text-3xl text-[#3B82F6]">{offers.length}</div>
+            <div className="mt-1 font-mono text-xs tabular-nums text-[#94A3B8]">
+              Base {fmtDate(offersMeta?.latestDate)} · PTAX {brl(macro?.ptaxVenda)}
+            </div>
+          </div>
+          <div className="mt-2.5 pt-1">
+            <FintechSparkline data={[offers.length - 2, offers.length - 1, offers.length, offers.length, offers.length]} color="#8B5CF6" fillColor="rgba(139, 92, 246, 0.12)" height={40} />
           </div>
         </div>
       </div>

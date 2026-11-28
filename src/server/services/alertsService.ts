@@ -177,6 +177,103 @@ export function evaluateSmartAlerts(params: {
     }
   }
 
+  // ── Alertas Inteligentes de Imposto de Renda e Taxas (Lotes Ativos) ───────
+  // Verifica automaticamente se algum investimento está a menos de 15 dias de mudar
+  // para uma alíquota menor na tabela regressiva de IR (22,5% -> 20%, 20% -> 17,5%, 17,5% -> 15%)
+  // ou da isenção total de IOF (dia 30).
+  let lotsToInspect: Array<{
+    id: string;
+    asset_name: string;
+    application_date: string;
+    category: string;
+    remaining_principal: number;
+  }> = [];
+
+  if (params.userId) {
+    try {
+      const rows = params.db
+        .prepare(
+          `SELECT l.id, l.application_date, l.remaining_principal,
+                  COALESCE(a.name, 'Ativo #' || l.asset_id) as asset_name,
+                  COALESCE(a.category, 'Outros') as category
+           FROM investment_lots l
+           LEFT JOIN portfolio_assets a ON a.id = l.asset_id
+           WHERE l.user_id = ? AND l.remaining_principal > 0`
+        )
+        .all(params.userId) as typeof lotsToInspect;
+      lotsToInspect = rows;
+    } catch {
+      // Ignora erro se tabelas ainda não foram inicializadas
+    }
+  }
+
+  // Fallback quando não há lotes isolados ou usuário anônimo em testes
+  if (lotsToInspect.length === 0 && params.assets.length > 0) {
+    lotsToInspect = params.assets.map((a) => ({
+      id: `ASSET-${a.id}`,
+      asset_name: a.name,
+      application_date: a.application_date,
+      category: a.category,
+      remaining_principal: a.invested_amount,
+    }));
+  }
+
+  for (const lot of lotsToInspect) {
+    if (!lot.application_date) continue;
+    const cat = (lot.category || "").toLowerCase();
+    const isExempt =
+      cat.includes("lci") || cat.includes("lca") || cat.includes("poupan") || cat.includes("fii");
+    if (isExempt) continue;
+
+    const daysElapsed = Math.max(0, diffCalendarDays(lot.application_date, todayIso));
+
+    // Marcos de virada da tabela regressiva de IR oficial:
+    // Dia 181: 22,5% -> 20,0%
+    // Dia 361: 20,0% -> 17,5%
+    // Dia 721: 17,5% -> 15,0% (mínima)
+    const irMilestones = [
+      { targetDay: 181, currentRate: "22,5%", nextRate: "20,0%", windowStart: 166 },
+      { targetDay: 361, currentRate: "20,0%", nextRate: "17,5%", windowStart: 346 },
+      { targetDay: 721, currentRate: "17,5%", nextRate: "15,0% (alíquota mínima)", windowStart: 706 },
+    ];
+
+    for (const m of irMilestones) {
+      if (daysElapsed >= m.windowStart && daysElapsed < m.targetDay) {
+        const daysLeft = m.targetDay - daysElapsed;
+        const appDateObj = new Date(lot.application_date + "T00:00:00Z");
+        appDateObj.setUTCDate(appDateObj.getUTCDate() + m.targetDay);
+        const viradaDateStr = appDateObj.toISOString().slice(0, 10);
+
+        triggered.push({
+          id: `alert-ir-virada-${lot.id}-${m.targetDay}`,
+          severity: "Alta",
+          title: `Virada de IR em ${daysLeft} dia(s): ${lot.asset_name}`,
+          detail: `Seu investimento (${lot.asset_name}) aplicado em ${lot.application_date} reduz a alíquota de IR de ${m.currentRate} para ${m.nextRate} em ${viradaDateStr}. Não resgate antes desta data para economizar no Imposto de Renda.`,
+          source: "Tabela Regressiva de Renda Fixa (Receita Federal)",
+          triggeredAt: nowIso,
+        });
+        break;
+      }
+    }
+
+    // Virada do IOF regressivo (dia 30 zera o IOF)
+    if (daysElapsed >= 15 && daysElapsed < 30) {
+      const daysUntilIofZero = 30 - daysElapsed;
+      const appDateObj = new Date(lot.application_date + "T00:00:00Z");
+      appDateObj.setUTCDate(appDateObj.getUTCDate() + 30);
+      const iofZeroDateStr = appDateObj.toISOString().slice(0, 10);
+
+      triggered.push({
+        id: `alert-iof-virada-${lot.id}`,
+        severity: "Alta",
+        title: `Isenção Total de IOF em ${daysUntilIofZero} dia(s): ${lot.asset_name}`,
+        detail: `Faltam ${daysUntilIofZero} dia(s) para a isenção de 100% do IOF (em ${iofZeroDateStr}). Resgates antes de 30 dias sofrem cobrança de IOF regressivo de até 96% sobre o rendimento.`,
+        source: "Tabela Regressiva de IOF (Receita Federal)",
+        triggeredAt: nowIso,
+      });
+    }
+  }
+
   // Verifica também impacto automático de notícias quando carteira possui ativos
   if (rules.length === 0 && params.assets.length > 0 && params.news.length > 0) {
     const first = params.news[0];

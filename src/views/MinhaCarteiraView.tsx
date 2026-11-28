@@ -4,6 +4,7 @@ import {
   ArrowDownRight,
   ArrowUpCircle,
   ArrowUpRight,
+  Check,
   CheckSquare,
   Download,
   Edit3,
@@ -15,14 +16,18 @@ import {
   Plus,
   RefreshCw,
   RotateCcw,
+  Scale,
   ShieldCheck,
+  SlidersHorizontal,
+  Sparkles,
   Square,
   Trash2,
+  TrendingUp,
   Upload,
   Wallet,
 } from "lucide-react";
 import type { Data } from "plotly.js-dist-min";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PlotlyChart } from "../components/PlotlyChart.tsx";
 import { useAuth } from "../context/AuthContext.tsx";
 import { useFintechUi } from "../context/FintechUiContext.tsx";
@@ -86,6 +91,50 @@ const CATEGORIES = [
 
 const INDEXERS = ["CDI", "IPCA", "SELIC", "PREFIXADO", "POUPANÇA"];
 
+export interface AllocationBucket {
+  id: "selic" | "ipca" | "pre" | "variavel";
+  name: string;
+  shortName: string;
+  description: string;
+  color: string;
+  defaultPct: number;
+}
+
+export const ALLOCATION_BUCKETS: AllocationBucket[] = [
+  {
+    id: "selic",
+    name: "Pós-fixado (Selic / CDI / Caixa)",
+    shortName: "Selic / CDI",
+    description: "Tesouro Selic, CDB/RDB DI, LCI/LCA DI e Liquidez Diária",
+    color: "#10B981",
+    defaultPct: 35,
+  },
+  {
+    id: "ipca",
+    name: "Inflação (Tesouro IPCA+ / Debêntures)",
+    shortName: "IPCA+",
+    description: "Tesouro IPCA+, CDB IPCA+ e proteção contra a inflação",
+    color: "#F59E0B",
+    defaultPct: 35,
+  },
+  {
+    id: "pre",
+    name: "Prefixado (Taxa Fixa Garantida)",
+    shortName: "Prefixado",
+    description: "Tesouro Prefixado, CDB Pré e taxas nominais travadas",
+    color: "#3B82F6",
+    defaultPct: 15,
+  },
+  {
+    id: "variavel",
+    name: "Renda Variável (Ações / FIIs)",
+    shortName: "Ações / FIIs",
+    description: "Ações, Fundos Imobiliários, ETFs e Multimercados",
+    color: "#8B5CF6",
+    defaultPct: 15,
+  },
+];
+
 interface MinhaCarteiraViewProps {
   offers?: TesouroTitleOffer[];
   onRefreshAll?: () => Promise<void> | void;
@@ -104,7 +153,7 @@ export function MinhaCarteiraView({ offers = [], onRefreshAll }: MinhaCarteiraVi
   const [error, setError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [exportingPdf, setExportingPdf] = useState(false);
-  const [activeSubTab, setActiveSubTab] = useState<"visao_geral" | "limpar_atualizar">("visao_geral");
+  const [activeSubTab, setActiveSubTab] = useState<"visao_geral" | "rebalanceamento" | "limpar_atualizar">("visao_geral");
   const [refreshingPortfolio, setRefreshingPortfolio] = useState(false);
   const [lastRefreshAt, setLastRefreshAt] = useState<string | null>(null);
   const [selectedClearIds, setSelectedClearIds] = useState<number[]>([]);
@@ -118,6 +167,15 @@ export function MinhaCarteiraView({ offers = [], onRefreshAll }: MinhaCarteiraVi
   } | null>(null);
   const [pendingSnapshotRestoreId, setPendingSnapshotRestoreId] = useState<number | null>(null);
   const [clearingBusy, setClearingBusy] = useState(false);
+
+  // Calculadora de Rebalanceamento
+  const [novoAporte, setNovoAporte] = useState<number>(1000);
+  const [targetPcts, setTargetPcts] = useState<Record<string, number>>({
+    selic: 35,
+    ipca: 35,
+    pre: 15,
+    variavel: 15,
+  });
 
   // Confirmações inline (sem window.confirm)
   const [pendingDeleteId, setPendingDeleteId] = useState<number | null>(null);
@@ -286,6 +344,138 @@ export function MinhaCarteiraView({ offers = [], onRefreshAll }: MinhaCarteiraVi
     } finally {
       setClearingBusy(false);
     }
+  };
+
+  const getAssetBucket = (asset: EnrichedAsset): "selic" | "ipca" | "pre" | "variavel" => {
+    const cat = (asset.category || "").toLowerCase();
+    const ind = (asset.indexer || "").toLowerCase();
+    const n = (asset.name || "").toLowerCase();
+
+    if (
+      cat.includes("ações") ||
+      cat.includes("fii") ||
+      cat.includes("etf") ||
+      cat.includes("fundo") ||
+      n.includes("fii") ||
+      n.includes("ação") ||
+      n.includes("ações")
+    ) {
+      return "variavel";
+    }
+    if (ind.includes("ipca") || n.includes("ipca")) {
+      return "ipca";
+    }
+    if (ind.includes("pre") || n.includes("prefixado")) {
+      return "pre";
+    }
+    return "selic";
+  };
+
+  const rebalanceData = useMemo(() => {
+    const assets = summary?.assets ?? [];
+    const currentByBucket: Record<string, number> = {
+      selic: 0,
+      ipca: 0,
+      pre: 0,
+      variavel: 0,
+    };
+    for (const a of assets) {
+      const b = getAssetBucket(a);
+      currentByBucket[b] = (currentByBucket[b] || 0) + (a.invested_amount || 0);
+    }
+
+    const currentTotal = Object.values(currentByBucket).reduce((acc, v) => acc + v, 0);
+    const aporte = Math.max(0, novoAporte || 0);
+    const targetTotal = currentTotal + aporte;
+
+    const totalTargetPct = Object.values(targetPcts).reduce((acc, v) => acc + (Number(v) || 0), 0);
+
+    const idealValues: Record<string, number> = {};
+    const deficits: Record<string, number> = {};
+    let totalDeficit = 0;
+
+    for (const b of ALLOCATION_BUCKETS) {
+      const pctVal = targetPcts[b.id] ?? b.defaultPct;
+      const effPct = totalTargetPct > 0 ? (pctVal / totalTargetPct) * 100 : 25;
+      const ideal = targetTotal * (effPct / 100);
+      idealValues[b.id] = ideal;
+
+      const current = currentByBucket[b.id] || 0;
+      const def = Math.max(0, ideal - current);
+      deficits[b.id] = def;
+      totalDeficit += def;
+    }
+
+    const suggestedAporte: Record<string, number> = {};
+    for (const b of ALLOCATION_BUCKETS) {
+      if (aporte <= 0) {
+        suggestedAporte[b.id] = 0;
+      } else if (totalDeficit > 0) {
+        if (aporte <= totalDeficit) {
+          suggestedAporte[b.id] = aporte * (deficits[b.id] / totalDeficit);
+        } else {
+          const excess = aporte - totalDeficit;
+          const pctVal = targetPcts[b.id] ?? b.defaultPct;
+          const effPct = totalTargetPct > 0 ? pctVal / totalTargetPct : 0.25;
+          suggestedAporte[b.id] = deficits[b.id] + excess * effPct;
+        }
+      } else {
+        const pctVal = targetPcts[b.id] ?? b.defaultPct;
+        const effPct = totalTargetPct > 0 ? pctVal / totalTargetPct : 0.25;
+        suggestedAporte[b.id] = aporte * effPct;
+      }
+    }
+
+    const rows = ALLOCATION_BUCKETS.map((b) => {
+      const current = currentByBucket[b.id] || 0;
+      const currentPct = currentTotal > 0 ? (current / currentTotal) * 100 : 0;
+      const targetPct = targetPcts[b.id] ?? b.defaultPct;
+      const suggested = suggestedAporte[b.id] || 0;
+      const suggestedShare = aporte > 0 ? (suggested / aporte) * 100 : 0;
+      const projected = current + suggested;
+      const projectedPct = targetTotal > 0 ? (projected / targetTotal) * 100 : 0;
+      const isUnderweight = (deficits[b.id] || 0) > 0.01;
+
+      return {
+        bucket: b,
+        current,
+        currentPct,
+        targetPct,
+        suggested,
+        suggestedShare,
+        projected,
+        projectedPct,
+        deficit: deficits[b.id] || 0,
+        isUnderweight,
+      };
+    });
+
+    return {
+      currentTotal,
+      targetTotal,
+      aporte,
+      totalTargetPct,
+      totalDeficit,
+      rows,
+    };
+  }, [summary, novoAporte, targetPcts]);
+
+  const applyPreset = (preset: "conservador" | "moderado" | "arrojado" | "renda_fixa" | "equilibrado") => {
+    if (preset === "conservador") setTargetPcts({ selic: 50, ipca: 30, pre: 15, variavel: 5 });
+    else if (preset === "moderado") setTargetPcts({ selic: 35, ipca: 35, pre: 15, variavel: 15 });
+    else if (preset === "arrojado") setTargetPcts({ selic: 20, ipca: 35, pre: 15, variavel: 30 });
+    else if (preset === "renda_fixa") setTargetPcts({ selic: 40, ipca: 40, pre: 20, variavel: 0 });
+    else setTargetPcts({ selic: 25, ipca: 25, pre: 25, variavel: 25 });
+  };
+
+  const normalizeTargets = () => {
+    const sum = Object.values(targetPcts).reduce((acc, v) => acc + (Number(v) || 0), 0);
+    if (sum <= 0) return;
+    const next: Record<string, number> = {};
+    for (const k of Object.keys(targetPcts)) {
+      next[k] = Math.round(((targetPcts[k] || 0) / sum) * 100);
+    }
+    setTargetPcts(next);
   };
 
   const resetForm = () => {
@@ -682,6 +872,21 @@ export function MinhaCarteiraView({ offers = [], onRefreshAll }: MinhaCarteiraVi
           >
             {summary?.assets.length ?? 0}
           </span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeSubTab === "rebalanceamento"}
+          onClick={() => setActiveSubTab("rebalanceamento")}
+          className={`inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-colors sm:flex-none ${
+            activeSubTab === "rebalanceamento"
+              ? "bg-[#38BDF8] text-[#0B1120]"
+              : "text-[#CBD5E1] hover:bg-[#0B1120]/60 hover:text-[#F8FAFC]"
+          }`}
+        >
+          <Scale className="h-4 w-4" />
+          Meta de Alocação & Novo Aporte
         </button>
 
         <button
@@ -1440,6 +1645,404 @@ export function MinhaCarteiraView({ offers = [], onRefreshAll }: MinhaCarteiraVi
                 ))}
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {activeSubTab === "rebalanceamento" && (
+        <div className="space-y-6">
+          {/* Header e Descrição da Calculadora */}
+          <div className="rounded-2xl border border-[#38BDF8]/40 bg-[#1E293B] p-5 space-y-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="flex items-center gap-2 font-['Plus_Jakarta_Sans'] text-base font-bold text-[#F8FAFC]">
+                  <Scale className="h-5 w-5 text-[#38BDF8]" />
+                  Calculadora de Rebalanceamento Inteligente & Novo Aporte
+                </h2>
+                <p className="mt-1 text-xs leading-relaxed text-[#94A3B8]">
+                  Defina suas metas percentuais por classe de ativo (Pós-fixado/Selic, Inflação/IPCA+, Prefixado e Renda Variável) e informe o valor que planeja investir. O motor compara a sua posição real com a meta e calcula a divisão ideal do novo aporte para eliminar distorções sem precisar vender nenhum ativo.
+                </p>
+              </div>
+
+              {/* Status da Soma das Metas */}
+              <div className="flex items-center gap-2">
+                {rebalanceData.totalTargetPct === 100 ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-xl border border-[#10B981]/50 bg-[#10B981]/15 px-3 py-1.5 font-mono text-xs font-bold text-[#10B981]">
+                    <Check className="h-3.5 w-3.5" />
+                    Metas em 100%
+                  </span>
+                ) : (
+                  <div className="flex items-center gap-2">
+                    <span className="rounded-xl border border-[#F59E0B]/50 bg-[#F59E0B]/15 px-3 py-1.5 font-mono text-xs font-bold text-[#FDE68A]">
+                      Soma das metas: {rebalanceData.totalTargetPct}%
+                    </span>
+                    <button
+                      type="button"
+                      onClick={normalizeTargets}
+                      className="rounded-xl border border-[#38BDF8]/50 bg-[#38BDF8]/15 px-3 py-1.5 text-xs font-bold text-[#38BDF8] hover:bg-[#38BDF8]/25"
+                    >
+                      Ajustar para 100%
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Painel de Controles: Valor do Aporte e Perfis Rápidos */}
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 border-t border-[#334155] pt-4">
+              {/* Input de Valor de Aporte */}
+              <div className="space-y-2">
+                <label className="block text-xs font-semibold text-[#F8FAFC]">
+                  Valor do Novo Aporte (R$)
+                </label>
+                <div className="relative">
+                  <span className="absolute left-3.5 top-2.5 font-mono text-xs font-bold text-[#94A3B8]">
+                    R$
+                  </span>
+                  <input
+                    type="number"
+                    min={0}
+                    step={50}
+                    value={novoAporte}
+                    onChange={(e) => setNovoAporte(Math.max(0, Number(e.target.value)))}
+                    className="w-full rounded-xl border border-[#334155] bg-[#0B1120] pl-10 pr-3 py-2.5 font-mono text-base font-bold tabular-nums text-[#10B981] focus:border-[#10B981] focus:outline-none"
+                    placeholder="1000,00"
+                  />
+                </div>
+                {/* Chips rápidos de valor */}
+                <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                  <span className="text-xs text-[#94A3B8]">Atalhos:</span>
+                  {[250, 500, 1000, 2500, 5000].map((val) => (
+                    <button
+                      key={val}
+                      type="button"
+                      onClick={() => setNovoAporte((prev) => (prev || 0) + val)}
+                      className="rounded-lg border border-[#334155] bg-[#0B1120] px-2.5 py-1 font-mono text-xs font-semibold text-[#CBD5E1] hover:border-[#10B981] hover:text-[#10B981]"
+                    >
+                      +R$ {val >= 1000 ? `${val / 1000}k` : val}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => setNovoAporte(1000)}
+                    className="rounded-lg border border-[#334155]/60 bg-[#0B1120] px-2 py-1 text-xs text-[#94A3B8] hover:text-white"
+                  >
+                    Resetar R$ 1.000
+                  </button>
+                </div>
+              </div>
+
+              {/* Perfis Pré-definidos */}
+              <div className="space-y-2">
+                <label className="block text-xs font-semibold text-[#F8FAFC]">
+                  Perfis de Alocação Pré-definidos
+                </label>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => applyPreset("conservador")}
+                    className="rounded-xl border border-[#334155] bg-[#0B1120] p-2 text-left hover:border-[#10B981]"
+                  >
+                    <div className="text-xs font-bold text-[#10B981]">Conservador</div>
+                    <div className="text-xs text-[#94A3B8]">50% Pós · 30% IPCA · 5% Var</div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => applyPreset("moderado")}
+                    className="rounded-xl border border-[#334155] bg-[#0B1120] p-2 text-left hover:border-[#38BDF8]"
+                  >
+                    <div className="text-xs font-bold text-[#38BDF8]">Moderado</div>
+                    <div className="text-xs text-[#94A3B8]">35% Pós · 35% IPCA · 15% Var</div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => applyPreset("arrojado")}
+                    className="rounded-xl border border-[#334155] bg-[#0B1120] p-2 text-left hover:border-[#F59E0B]"
+                  >
+                    <div className="text-xs font-bold text-[#F59E0B]">Arrojado</div>
+                    <div className="text-xs text-[#94A3B8]">20% Pós · 35% IPCA · 30% Var</div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => applyPreset("renda_fixa")}
+                    className="rounded-xl border border-[#334155] bg-[#0B1120] p-2 text-left hover:border-[#10B981]"
+                  >
+                    <div className="text-xs font-bold text-[#F8FAFC]">100% Renda Fixa</div>
+                    <div className="text-xs text-[#94A3B8]">40% Pós · 40% IPCA · 20% Pré</div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => applyPreset("equilibrado")}
+                    className="rounded-xl border border-[#334155] bg-[#0B1120] p-2 text-left hover:border-[#8B5CF6]"
+                  >
+                    <div className="text-xs font-bold text-[#8B5CF6]">Equilibrado</div>
+                    <div className="text-xs text-[#94A3B8]">25% em cada classe</div>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Cards de Resumo Consolidado */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="rounded-2xl border border-[#334155] bg-[#1E293B] p-4">
+              <div className="text-xs text-[#94A3B8]">Patrimônio Atual na Carteira</div>
+              <div className="mt-1 font-mono text-xl font-bold tabular-nums text-[#F8FAFC]">
+                {maskValue(brl(rebalanceData.currentTotal))}
+              </div>
+              <div className="mt-1 text-xs text-[#94A3B8]">
+                {summary?.assets.length ?? 0} ativos cadastrados
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-[#334155] bg-[#1E293B] p-4">
+              <div className="text-xs text-[#94A3B8]">Novo Aporte a Distribuir</div>
+              <div className="mt-1 font-mono text-xl font-bold tabular-nums text-[#10B981]">
+                {maskValue(brl(rebalanceData.aporte))}
+              </div>
+              <div className="mt-1 text-xs text-[#94A3B8]">
+                100% alocado sem vendas necessárias
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-[#334155] bg-[#1E293B] p-4">
+              <div className="text-xs text-[#94A3B8]">Patrimônio Projetado Pós-Aporte</div>
+              <div className="mt-1 font-mono text-xl font-bold tabular-nums text-[#38BDF8]">
+                {maskValue(brl(rebalanceData.targetTotal))}
+              </div>
+              <div className="mt-1 text-xs text-[#94A3B8]">
+                Saldo final após aplicação dos recursos
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-[#334155] bg-[#1E293B] p-4">
+              <div className="text-xs text-[#94A3B8]">Déficit Total a Corrigir</div>
+              <div className="mt-1 font-mono text-xl font-bold tabular-nums text-[#F59E0B]">
+                {maskValue(brl(rebalanceData.totalDeficit))}
+              </div>
+              <div className="mt-1 text-xs text-[#94A3B8]">
+                {rebalanceData.rows.filter((r) => r.isUnderweight).length} classe(s) abaixo da meta
+              </div>
+            </div>
+          </div>
+
+          {/* Cards Detalhados por Classe com Sliders de Meta e Sugestão de Aporte */}
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-['Plus_Jakarta_Sans'] text-sm font-semibold text-[#F8FAFC]">
+                Distribuição Sugerida do Aporte por Classe
+              </h3>
+              <button
+                type="button"
+                onClick={() => {
+                  downloadCsv(
+                    "rebalanceamento_savio_cdi.csv",
+                    [
+                      "Classe",
+                      "Saldo Atual (R$)",
+                      "% Atual",
+                      "% Meta",
+                      "Aporte Sugerido (R$)",
+                      "% do Aporte",
+                      "Saldo Projetado (R$)",
+                      "% Projetado",
+                    ],
+                    rebalanceData.rows.map((r) => [
+                      r.bucket.name,
+                      r.current,
+                      Number(r.currentPct.toFixed(2)),
+                      Number(r.targetPct.toFixed(2)),
+                      Number(r.suggested.toFixed(2)),
+                      Number(r.suggestedShare.toFixed(2)),
+                      Number(r.projected.toFixed(2)),
+                      Number(r.projectedPct.toFixed(2)),
+                    ])
+                  );
+                }}
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#334155] bg-[#1E293B] px-3.5 py-1.5 text-xs font-semibold text-[#F8FAFC] hover:border-[#10B981]"
+              >
+                <Download className="h-4 w-4 text-[#10B981]" />
+                Exportar Plano (CSV)
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {rebalanceData.rows.map((row) => {
+                const b = row.bucket;
+                return (
+                  <div
+                    key={b.id}
+                    className="rounded-2xl border border-[#334155] bg-[#1E293B] p-5 space-y-4 transition-colors hover:border-[#334155]/90"
+                  >
+                    {/* Topo do Card: Título, Ícone e Badge de Status */}
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span
+                            className="h-3 w-3 rounded-full shrink-0"
+                            style={{ backgroundColor: b.color }}
+                          />
+                          <h4 className="font-['Plus_Jakarta_Sans'] text-sm font-bold text-[#F8FAFC]">
+                            {b.name}
+                          </h4>
+                        </div>
+                        <p className="mt-1 text-xs text-[#94A3B8]">{b.description}</p>
+                      </div>
+
+                      {row.suggested > 0 ? (
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-[#10B981]/50 bg-[#10B981]/15 px-2.5 py-1 text-xs font-bold text-[#10B981]">
+                          <ArrowUpRight className="h-3.5 w-3.5" />
+                          Aporte: +{maskValue(brl(row.suggested))}
+                        </span>
+                      ) : (
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-[#38BDF8]/40 bg-[#38BDF8]/10 px-2.5 py-1 text-xs font-semibold text-[#38BDF8]">
+                          No Alvo
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Ajuste de Meta: Slider e Input Numérico */}
+                    <div className="rounded-xl border border-[#334155] bg-[#0B1120] p-3 space-y-2">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="text-[#94A3B8] font-semibold">Meta de Alocação Alvo</span>
+                        <div className="flex items-center gap-1">
+                          <input
+                            type="number"
+                            min={0}
+                            max={100}
+                            value={targetPcts[b.id] ?? b.defaultPct}
+                            onChange={(e) => {
+                              const v = Math.max(0, Math.min(100, Number(e.target.value)));
+                              setTargetPcts((prev) => ({ ...prev, [b.id]: v }));
+                            }}
+                            className="w-14 rounded-lg border border-[#334155] bg-[#1E293B] px-1.5 py-0.5 text-center font-mono text-xs font-bold text-[#F8FAFC]"
+                          />
+                          <span className="font-mono text-xs font-bold text-[#F8FAFC]">%</span>
+                        </div>
+                      </div>
+                      <input
+                        type="range"
+                        min={0}
+                        max={100}
+                        step={1}
+                        value={targetPcts[b.id] ?? b.defaultPct}
+                        onChange={(e) => {
+                          const v = Number(e.target.value);
+                          setTargetPcts((prev) => ({ ...prev, [b.id]: v }));
+                        }}
+                        className="w-full accent-[#10B981] cursor-pointer"
+                        aria-label={`Meta percentual para ${b.name}`}
+                      />
+                    </div>
+
+                    {/* Comparação dos Valores: Atual x Sugestão x Projetado */}
+                    <div className="grid grid-cols-3 gap-2 text-center text-xs">
+                      <div className="rounded-xl border border-[#334155]/60 bg-[#0B1120] p-2.5">
+                        <div className="text-xs text-[#94A3B8]">Posição Atual</div>
+                        <div className="mt-1 font-mono font-bold tabular-nums text-[#F8FAFC]">
+                          {maskValue(brl(row.current))}
+                        </div>
+                        <div className="font-mono text-xs text-[#94A3B8] tabular-nums">
+                          {row.currentPct.toFixed(1)}%
+                        </div>
+                      </div>
+
+                      <div className="rounded-xl border border-[#10B981]/50 bg-[#10B981]/10 p-2.5">
+                        <div className="text-xs text-[#10B981] font-semibold">Aporte Recomendado</div>
+                        <div className="mt-1 font-mono font-bold tabular-nums text-[#10B981]">
+                          +{maskValue(brl(row.suggested))}
+                        </div>
+                        <div className="font-mono text-xs text-[#10B981] tabular-nums">
+                          {row.suggestedShare.toFixed(1)}% do aporte
+                        </div>
+                      </div>
+
+                      <div className="rounded-xl border border-[#334155]/60 bg-[#0B1120] p-2.5">
+                        <div className="text-xs text-[#94A3B8]">Pós-Aporte</div>
+                        <div className="mt-1 font-mono font-bold tabular-nums text-[#38BDF8]">
+                          {maskValue(brl(row.projected))}
+                        </div>
+                        <div className="font-mono text-xs text-[#38BDF8] tabular-nums">
+                          {row.projectedPct.toFixed(1)}%
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Barra Visual de Comparação: Atual -> Projetado -> Meta */}
+                    <div className="space-y-1.5 text-xs">
+                      <div className="flex justify-between text-xs text-[#94A3B8]">
+                        <span>Convergência para a Meta</span>
+                        <span className="font-mono tabular-nums">
+                          {row.currentPct.toFixed(1)}% → {row.projectedPct.toFixed(1)}% (Meta: {row.targetPct}%)
+                        </span>
+                      </div>
+                      <div className="relative h-2.5 w-full overflow-hidden rounded-full bg-[#0B1120]">
+                        {/* Barra Atual */}
+                        <div
+                          className="absolute left-0 top-0 h-full rounded-full opacity-60"
+                          style={{
+                            width: `${Math.min(100, row.currentPct)}%`,
+                            backgroundColor: b.color,
+                          }}
+                        />
+                        {/* Barra Projetada */}
+                        <div
+                          className="absolute left-0 top-0 h-full rounded-full transition-all duration-300"
+                          style={{
+                            width: `${Math.min(100, row.projectedPct)}%`,
+                            backgroundColor: b.color,
+                          }}
+                        />
+                        {/* Linha da Meta */}
+                        <div
+                          className="absolute top-0 bottom-0 w-0.5 bg-white z-10"
+                          style={{ left: `${Math.min(100, row.targetPct)}%` }}
+                          title={`Meta: ${row.targetPct}%`}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Botão de Ação Rápida: Pré-preencher Aporte */}
+                    {row.suggested > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setName(
+                            b.id === "selic"
+                              ? "Tesouro Selic 2029"
+                              : b.id === "ipca"
+                                ? "Tesouro IPCA+ 2035"
+                                : b.id === "pre"
+                                  ? "Tesouro Prefixado 2028"
+                                  : "FII / Renda Variável"
+                          );
+                          setCategory(
+                            b.id === "variavel"
+                              ? "Ações / ETFs / FIIs"
+                              : "Tesouro Direto"
+                          );
+                          setIndexer(
+                            b.id === "selic"
+                              ? "SELIC"
+                              : b.id === "ipca"
+                                ? "IPCA"
+                                : b.id === "pre"
+                                  ? "PREFIXADO"
+                                  : "CDI"
+                          );
+                          setInvestedAmount(Math.round(row.suggested * 100) / 100);
+                          setActiveSubTab("visao_geral");
+                        }}
+                        className="inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#10B981]/50 bg-[#10B981]/15 px-3 py-2 text-xs font-bold text-[#10B981] hover:bg-[#10B981] hover:text-[#0B1120] transition-colors"
+                      >
+                        <Plus className="h-4 w-4" />
+                        Lançar Aporte de {brl(row.suggested)} nesta Classe
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </div>
       )}
