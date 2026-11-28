@@ -34,7 +34,7 @@ export function RealtimeVerifyPanel({ autoLoad = false }: RealtimeVerifyPanelPro
   }, [autoLoad]);
 
   return (
-    <div className="rounded-xl border border-[#1E2E4A] bg-[#111C31] p-5 space-y-4">
+    <div className="rounded-xl border border-[#334155] bg-[#1E293B] p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="flex items-center gap-2 font-['Plus_Jakarta_Sans'] text-base font-semibold text-[#F1F5F9]">
@@ -50,7 +50,7 @@ export function RealtimeVerifyPanel({ autoLoad = false }: RealtimeVerifyPanelPro
           type="button"
           onClick={() => void runCheck()}
           disabled={loading}
-          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-[#D6A84B] px-4 py-2 text-xs font-bold text-[#0A111F] hover:bg-[#F0D48A] disabled:opacity-50"
+          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#10B981] px-4 py-2 text-xs font-bold text-[#0B1120] hover:bg-[#34D399] disabled:opacity-50"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
           {loading ? "Consultando Internet..." : "Verificar Agora em Tempo Real"}
@@ -65,7 +65,7 @@ export function RealtimeVerifyPanel({ autoLoad = false }: RealtimeVerifyPanelPro
 
       {report && (
         <div className="space-y-4">
-          <div className="rounded-lg border border-[#1E2E4A] bg-[#0A111F] p-3.5 text-xs text-[#CBD5E1]">
+          <div className="rounded-lg border border-[#334155] bg-[#0B1120] p-3.5 text-xs text-[#CBD5E1]">
             <div className="font-semibold text-[#F1F5F9]">{report.resumoTempoReal}</div>
             <div className="mt-1 font-mono text-xs tabular-nums text-[#94A3B8]">
               Verificação executada em {fmtDateTime(report.checkedAt)}
@@ -73,7 +73,7 @@ export function RealtimeVerifyPanel({ autoLoad = false }: RealtimeVerifyPanelPro
           </div>
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <div className="rounded-lg border border-[#1E2E4A] bg-[#0A111F] p-4">
+            <div className="rounded-lg border border-[#334155] bg-[#0B1120] p-4">
               <div className="metric-label">
                 Dólar PTAX Intraday (Banco Central Olinda)
               </div>
@@ -87,7 +87,7 @@ export function RealtimeVerifyPanel({ autoLoad = false }: RealtimeVerifyPanelPro
               </div>
             </div>
 
-            <div className="rounded-lg border border-[#1E2E4A] bg-[#0A111F] p-4">
+            <div className="rounded-lg border border-[#334155] bg-[#0B1120] p-4">
               <div className="metric-label">
                 Boletim Focus BCB (Expectativas de Mercado)
               </div>
@@ -101,7 +101,7 @@ export function RealtimeVerifyPanel({ autoLoad = false }: RealtimeVerifyPanelPro
                       <span>
                         {f.indicador} {f.anoReferencia}
                       </span>
-                      <span className="font-semibold text-[#F0D48A]">{pct(f.mediana)}</span>
+                      <span className="font-semibold text-[#F59E0B]">{pct(f.mediana)}</span>
                     </div>
                   ))}
                 </div>
@@ -111,10 +111,10 @@ export function RealtimeVerifyPanel({ autoLoad = false }: RealtimeVerifyPanelPro
             </div>
           </div>
 
-          <div className="overflow-x-auto rounded-lg border border-[#1E2E4A]">
+          <div className="overflow-x-auto rounded-lg border border-[#334155]">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-[#1E2E4A] bg-[#0D1628] text-xs font-semibold text-[#94A3B8] uppercase">
+                <tr className="border-b border-[#334155] bg-[#0B1120] text-xs font-semibold text-[#94A3B8] uppercase">
                   <th className="px-3.5 py-2.5">Fonte Oficial</th>
                   <th className="px-3.5 py-2.5">Cadência</th>
                   <th className="px-3.5 py-2.5 text-right">HTTP / Latência</th>
@@ -122,9 +122,9 @@ export function RealtimeVerifyPanel({ autoLoad = false }: RealtimeVerifyPanelPro
                   <th className="px-3.5 py-2.5">Dado Lido da Internet</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#1E2E4A]/60">
+              <tbody className="divide-y divide-[#334155]/60">
                 {report.fontes.map((f) => (
-                  <tr key={f.id} className="align-top hover:bg-[#14243D]/50">
+                  <tr key={f.id} className="align-top hover:bg-[#0B1120]/50">
                     <td className="px-3.5 py-2.5">
                       <div className="font-medium text-[#F1F5F9]">{f.nome}</div>
                       <div className="text-xs text-[#94A3B8]">{f.observacao}</div>
@@ -132,7 +132,7 @@ export function RealtimeVerifyPanel({ autoLoad = false }: RealtimeVerifyPanelPro
                     <td className="px-3.5 py-2.5 whitespace-nowrap">
                       <span
                         className={`font-semibold ${
-                          f.isIntradayRealTime ? "text-[#22C55E]" : "text-[#F0D48A]"
+                          f.isIntradayRealTime ? "text-[#22C55E]" : "text-[#F59E0B]"
                         }`}
                       >
                         {f.cadencia}

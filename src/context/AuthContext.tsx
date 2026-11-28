@@ -46,20 +46,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [needsSetup, setNeedsSetup] = useState(false);
   const [loading, setLoading] = useState(true);
   const [sessionError, setSessionError] = useState<string | null>(null);
-  // Token CSRF mantido exclusivamente em memória (nunca em localStorage/sessionStorage)
+  // Tokens mantidos exclusivamente em memória (nunca em localStorage/sessionStorage)
   const csrfTokenRef = useRef<string>("");
+  const sessionTokenRef = useRef<string>("");
 
   const clearSessionError = useCallback(() => setSessionError(null), []);
 
   const refreshAuth = useCallback(async () => {
     try {
-      const res = await fetch("/api/auth/me", { credentials: "include" });
+      const headers = new Headers();
+      if (sessionTokenRef.current) {
+        headers.set("Authorization", `Bearer ${sessionTokenRef.current}`);
+      }
+      const res = await fetch("/api/auth/me", { credentials: "include", headers });
       if (res.ok) {
         const json = await res.json();
         setUser(json.authenticated ? json.user : null);
         setNeedsSetup(Boolean(json.needsSetup));
         if (typeof json.csrfToken === "string") {
           csrfTokenRef.current = json.csrfToken;
+        }
+        if (typeof json.sessionToken === "string") {
+          sessionTokenRef.current = json.sessionToken;
+        } else if (!json.authenticated) {
+          sessionTokenRef.current = "";
         }
       }
     } catch {
@@ -75,7 +85,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const ensureCsrf = useCallback(async (): Promise<string> => {
     if (csrfTokenRef.current) return csrfTokenRef.current;
-    const res = await fetch("/api/auth/me", { credentials: "include" });
+    const headers = new Headers();
+    if (sessionTokenRef.current) {
+      headers.set("Authorization", `Bearer ${sessionTokenRef.current}`);
+    }
+    const res = await fetch("/api/auth/me", { credentials: "include", headers });
     if (res.ok) {
       const json = await res.json();
       if (typeof json.csrfToken === "string") {
@@ -89,6 +103,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> => {
       const method = (init.method || "GET").toUpperCase();
       const headers = new Headers(init.headers || {});
+      if (sessionTokenRef.current && !headers.has("Authorization")) {
+        headers.set("Authorization", `Bearer ${sessionTokenRef.current}`);
+      }
       if (method !== "GET" && method !== "HEAD" && method !== "OPTIONS") {
         const token = await ensureCsrf();
         if (token) {
@@ -102,8 +119,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       });
       if (res.status === 401) {
         setUser(null);
+        sessionTokenRef.current = "";
         setSessionError(
-          "Sua sessão expirou ou o navegador bloqueou o cookie de sessão. Entre novamente (verifique se cookies estão permitidos para este domínio)."
+          "Sua sessão expirou. Entre novamente para acessar sua carteira."
         );
       }
       return res;
@@ -128,6 +146,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (typeof json.csrfToken === "string") {
       csrfTokenRef.current = json.csrfToken;
     }
+    if (typeof json.sessionToken === "string") {
+      sessionTokenRef.current = json.sessionToken;
+    }
     return { ok: true };
   }, []);
 
@@ -147,6 +168,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setNeedsSetup(false);
       if (typeof json.csrfToken === "string") {
         csrfTokenRef.current = json.csrfToken;
+      }
+      if (typeof json.sessionToken === "string") {
+        sessionTokenRef.current = json.sessionToken;
       }
       return { ok: true };
     },
@@ -170,6 +194,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (typeof json.csrfToken === "string") {
         csrfTokenRef.current = json.csrfToken;
       }
+      if (typeof json.sessionToken === "string") {
+        sessionTokenRef.current = json.sessionToken;
+      }
       return { ok: true };
     },
     []
@@ -179,6 +206,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await authFetch("/api/auth/logout", { method: "POST" }).catch(() => {});
     setUser(null);
     csrfTokenRef.current = "";
+    sessionTokenRef.current = "";
     await refreshAuth();
   }, [authFetch, refreshAuth]);
 

@@ -116,7 +116,7 @@ function runMigrations(db: Database.Database): void {
         CREATE TABLE IF NOT EXISTS backup_history (
           id INTEGER PRIMARY KEY AUTOINCREMENT,
           user_id INTEGER,
-          action_type TEXT NOT NULL CHECK (action_type IN ('EXPORT', 'AUTO_PRE_RESTORE', 'RESTORE')),
+          action_type TEXT NOT NULL CHECK (action_type IN ('EXPORT', 'AUTO_PRE_RESTORE', 'AUTO_PRE_CLEAR', 'RESTORE')),
           assets_count INTEGER NOT NULL DEFAULT 0,
           checksum_sha256 TEXT NOT NULL,
           snapshot_json TEXT NOT NULL,
@@ -242,6 +242,35 @@ function runMigrations(db: Database.Database): void {
       );
     });
     m3();
+  }
+
+  if (!applied.has(4)) {
+    const m4 = db.transaction(() => {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS backup_history_v4 (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          user_id INTEGER,
+          action_type TEXT NOT NULL CHECK (action_type IN ('EXPORT', 'AUTO_PRE_RESTORE', 'AUTO_PRE_CLEAR', 'RESTORE')),
+          assets_count INTEGER NOT NULL DEFAULT 0,
+          checksum_sha256 TEXT NOT NULL,
+          snapshot_json TEXT NOT NULL,
+          created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+
+        INSERT INTO backup_history_v4 (id, user_id, action_type, assets_count, checksum_sha256, snapshot_json, created_at)
+        SELECT id, user_id, action_type, assets_count, checksum_sha256, snapshot_json, created_at FROM backup_history;
+
+        DROP TABLE backup_history;
+        ALTER TABLE backup_history_v4 RENAME TO backup_history;
+        CREATE INDEX IF NOT EXISTS idx_backup_user_date ON backup_history(user_id, created_at);
+      `);
+
+      db.prepare("INSERT INTO schema_migrations (version, name) VALUES (?, ?)").run(
+        4,
+        "backup_history_auto_pre_clear"
+      );
+    });
+    m4();
   }
 }
 

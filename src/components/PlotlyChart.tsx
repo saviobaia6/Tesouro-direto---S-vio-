@@ -1,6 +1,6 @@
 import { Download } from "lucide-react";
 import Plotly, { type Config, type Data, type Layout } from "plotly.js-dist-min";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { downloadCsv, fmtDateTime } from "../utils/formatters.ts";
 
 interface CsvExportConfig {
@@ -33,25 +33,37 @@ export function PlotlyChart({
   emptyMessage,
 }: PlotlyChartProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const [isMobile, setIsMobile] = useState<boolean>(() =>
+    typeof window !== "undefined" ? window.innerWidth < 640 : false
+  );
+
+  useEffect(() => {
+    const onResize = () => setIsMobile(window.innerWidth < 640);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+
+  const effectiveHeight = isMobile ? Math.min(height, 275) : height;
 
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
 
     const mergedLayout: Partial<Layout> = {
-      paper_bgcolor: "#111C31",
-      plot_bgcolor: "#111C31",
+      paper_bgcolor: "#1E293B",
+      plot_bgcolor: "#1E293B",
       font: {
         family: "DM Sans, system-ui, sans-serif",
-        color: "#CBD5E1",
-        size: 12,
+        color: "#F8FAFC",
+        size: isMobile ? 11 : 12,
       },
-      margin: { t: 28, r: 20, b: 48, l: 64 },
-      hovermode: "x unified",
+      margin: isMobile ? { t: 24, r: 10, b: 38, l: 44 } : { t: 28, r: 20, b: 48, l: 64 },
+      hovermode: isMobile ? "closest" : "x unified",
+      dragmode: isMobile ? false : "zoom",
       hoverlabel: {
-        bgcolor: "#0A111F",
-        bordercolor: "#D6A84B",
-        font: { color: "#FFFFFF", family: "JetBrains Mono, monospace", size: 12 },
+        bgcolor: "#0B1120",
+        bordercolor: "#10B981",
+        font: { color: "#F8FAFC", family: "JetBrains Mono, monospace", size: 12 },
       },
       legend: {
         orientation: "h",
@@ -59,26 +71,28 @@ export function PlotlyChart({
         y: 1.02,
         xanchor: "left",
         x: 0,
-        font: { color: "#CBD5E1", size: 12 },
+        font: { color: "#F8FAFC", size: isMobile ? 11 : 12 },
       },
       xaxis: {
-        gridcolor: "#1E2E4A",
-        zerolinecolor: "#1E2E4A",
-        tickfont: { family: "JetBrains Mono, monospace", size: 12, color: "#94A3B8" },
+        gridcolor: "#334155",
+        zerolinecolor: "#334155",
+        tickfont: { family: "JetBrains Mono, monospace", size: isMobile ? 11 : 12, color: "#94A3B8" },
       },
       yaxis: {
-        gridcolor: "#1E2E4A",
-        zerolinecolor: "#1E2E4A",
-        tickfont: { family: "JetBrains Mono, monospace", size: 12, color: "#94A3B8" },
+        gridcolor: "#334155",
+        zerolinecolor: "#334155",
+        tickfont: { family: "JetBrains Mono, monospace", size: isMobile ? 11 : 12, color: "#94A3B8" },
       },
       ...layout,
-      height,
+      height: effectiveHeight,
     };
 
     const config: Partial<Config> = {
       responsive: true,
       displaylogo: false,
+      displayModeBar: isMobile ? false : "hover",
       modeBarButtonsToRemove: ["lasso2d", "select2d", "autoScale2d"],
+      scrollZoom: false,
       locale: "pt-BR",
     };
 
@@ -133,25 +147,25 @@ export function PlotlyChart({
         // Ignore purge errors
       }
     };
-  }, [data, layout, height]);
+  }, [data, layout, effectiveHeight, isMobile]);
 
   return (
     <section
       aria-label={title}
-      className="rounded-xl border border-[#1E2E4A] bg-[#111C31] p-5"
+      className="rounded-2xl border border-[#334155] bg-[#1E293B] p-4 sm:p-5"
     >
       <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h3 className="heading-section text-base font-bold text-[#F1F5F9]">{title}</h3>
+        <div className="min-w-0 flex-1">
+          <h3 className="heading-section text-base font-bold text-[#F8FAFC]">{title}</h3>
           {subtitle && <p className="mt-0.5 text-xs text-[#94A3B8]">{subtitle}</p>}
         </div>
         {csvExport && csvExport.rows.length > 0 && (
           <button
             type="button"
             onClick={() => downloadCsv(csvExport.filename, csvExport.headers, csvExport.rows)}
-            className="inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1.5 rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-1.5 text-xs font-semibold text-[#CBD5E1] transition-colors hover:border-[#D6A84B] hover:text-white"
+            className="inline-flex min-h-[44px] sm:min-h-[36px] shrink-0 items-center gap-1.5 rounded-xl border border-[#334155] bg-[#0B1120] px-3 py-1.5 text-xs font-semibold text-[#F8FAFC] transition-colors hover:border-[#10B981] hover:text-[#10B981]"
           >
-            <Download className="h-3.5 w-3.5 text-[#D6A84B]" />
+            <Download className="h-3.5 w-3.5 text-[#10B981]" />
             Exportar CSV
           </button>
         )}
@@ -159,8 +173,8 @@ export function PlotlyChart({
 
       {data.length === 0 && emptyMessage ? (
         <div
-          className="flex items-center justify-center rounded-lg border border-dashed border-[#1E2E4A] bg-[#0A111F]/60 px-4 py-8 text-center text-xs text-[#94A3B8]"
-          style={{ minHeight: `${Math.min(height, 220)}px` }}
+          className="flex items-center justify-center rounded-xl border border-dashed border-[#334155] bg-[#0B1120]/60 px-4 py-8 text-center text-xs text-[#94A3B8]"
+          style={{ minHeight: `${Math.min(effectiveHeight, 220)}px` }}
         >
           {emptyMessage}
         </div>
@@ -170,13 +184,15 @@ export function PlotlyChart({
         ref={containerRef}
         role="img"
         aria-label={`Gráfico: ${title}`}
-        className={data.length === 0 && emptyMessage ? "hidden" : "w-full"}
-        style={{ minHeight: data.length === 0 && emptyMessage ? undefined : `${height}px` }}
+        className={data.length === 0 && emptyMessage ? "hidden" : "w-full touch-pan-y"}
+        style={{
+          minHeight: data.length === 0 && emptyMessage ? undefined : `${effectiveHeight}px`,
+        }}
       />
 
       {(source || updatedAt) && (
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#1E2E4A] pt-2.5 text-xs text-[#94A3B8]">
-          <span>{source ? `Fonte: ${source} · SAVIO CDI` : "SAVIO CDI"}</span>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#334155] pt-2.5 text-xs text-[#94A3B8]">
+          <span>{source ? `Fonte: ${source} · Sávio CDI` : "Sávio CDI"}</span>
           {updatedAt && (
             <span className="font-mono tabular-nums">Atualizado em {fmtDateTime(updatedAt)}</span>
           )}

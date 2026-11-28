@@ -126,7 +126,7 @@ export function ConfiguracoesView({ onRefreshAll }: ConfiguracoesViewProps) {
             type="button"
             onClick={handleForceRefresh}
             disabled={refreshing}
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#D6A84B] px-4 py-2 text-xs font-bold text-[#0A111F] hover:bg-[#F0D48A] disabled:opacity-50"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#10B981] px-4 py-2 text-xs font-bold text-[#0A111F] hover:bg-[#34D399] disabled:opacity-50"
           >
             <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
             {refreshing ? "Atualizando Fontes..." : "Forçar Atualização Tesouro & BCB"}
@@ -148,7 +148,7 @@ export function ConfiguracoesView({ onRefreshAll }: ConfiguracoesViewProps) {
       {/* Preferências SQLite */}
       <form
         onSubmit={handleSave}
-        className="rounded-xl border border-[#1E2E4A] bg-[#111C31] p-5 space-y-4"
+        className="rounded-xl border border-[#334155] bg-[#1E293B] p-5 space-y-4"
       >
         <h2 className="heading-section text-base">Premissas Padrão (Fallback Offline)</h2>
 
@@ -163,7 +163,7 @@ export function ConfiguracoesView({ onRefreshAll }: ConfiguracoesViewProps) {
               step={0.05}
               value={defaultSelic}
               onChange={(e) => setDefaultSelic(e.target.value)}
-              className="min-h-[44px] w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 font-mono text-xs tabular-nums text-[#F1F5F9]"
+              className="min-h-[44px] w-full rounded-lg border border-[#334155] bg-[#0B1120] px-3 py-2 font-mono text-xs tabular-nums text-[#F1F5F9]"
             />
           </div>
           <div>
@@ -176,7 +176,7 @@ export function ConfiguracoesView({ onRefreshAll }: ConfiguracoesViewProps) {
               step={0.05}
               value={defaultCdi}
               onChange={(e) => setDefaultCdi(e.target.value)}
-              className="min-h-[44px] w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 font-mono text-xs tabular-nums text-[#F1F5F9]"
+              className="min-h-[44px] w-full rounded-lg border border-[#334155] bg-[#0B1120] px-3 py-2 font-mono text-xs tabular-nums text-[#F1F5F9]"
             />
           </div>
           <div>
@@ -189,7 +189,7 @@ export function ConfiguracoesView({ onRefreshAll }: ConfiguracoesViewProps) {
               step={0.05}
               value={defaultIpca}
               onChange={(e) => setDefaultIpca(e.target.value)}
-              className="min-h-[44px] w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 font-mono text-xs tabular-nums text-[#F1F5F9]"
+              className="min-h-[44px] w-full rounded-lg border border-[#334155] bg-[#0B1120] px-3 py-2 font-mono text-xs tabular-nums text-[#F1F5F9]"
             />
           </div>
           <div>
@@ -200,7 +200,7 @@ export function ConfiguracoesView({ onRefreshAll }: ConfiguracoesViewProps) {
               id="cfg-profile"
               value={investorProfile}
               onChange={(e) => setInvestorProfile(e.target.value)}
-              className="min-h-[44px] w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 text-xs text-[#F1F5F9]"
+              className="min-h-[44px] w-full rounded-lg border border-[#334155] bg-[#0B1120] px-3 py-2 text-xs text-[#F1F5F9]"
             >
               <option value="Conservador">Conservador</option>
               <option value="Moderado">Moderado</option>
@@ -215,31 +215,31 @@ export function ConfiguracoesView({ onRefreshAll }: ConfiguracoesViewProps) {
           </div>
           <button
             type="submit"
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[#D6A84B]/50 bg-[#14243D] px-4 py-2 text-xs font-semibold text-[#F0D48A] hover:bg-[#1B3152]"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[#10B981]/50 bg-[#1E293B] px-4 py-2 text-xs font-semibold text-[#34D399] hover:bg-[#1B3152]"
           >
-            <Save className="h-4 w-4 text-[#D6A84B]" />
+            <Save className="h-4 w-4 text-[#10B981]" />
             Salvar Configurações
           </button>
         </div>
       </form>
 
       {diagRestricted ? (
-        <div className="flex items-center gap-3 rounded-xl border border-[#1E2E4A] bg-[#111C31] p-5 text-xs text-[#CBD5E1]">
-          <ShieldAlert className="h-5 w-5 shrink-0 text-[#D6A84B]" />
+        <div className="flex items-center gap-3 rounded-xl border border-[#334155] bg-[#1E293B] p-5 text-xs text-[#CBD5E1]">
+          <ShieldAlert className="h-5 w-5 shrink-0 text-[#10B981]" />
           <span>
             Painel de diagnósticos de servidor e arquivos locais restrito à conta administradora.
           </span>
         </div>
       ) : (
         <>
-          <div className="rounded-xl border border-[#1E2E4A] bg-[#111C31] overflow-hidden">
-            <div className="border-b border-[#1E2E4A] px-5 py-3.5">
+          <div className="rounded-xl border border-[#334155] bg-[#1E293B] overflow-hidden">
+            <div className="border-b border-[#334155] px-5 py-3.5">
               <h2 className="heading-section text-base">Integrações Oficiais e Cache em Disco</h2>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-[#1E2E4A] bg-[#0D1628] text-xs font-semibold text-[#94A3B8] uppercase">
+                  <tr className="border-b border-[#334155] bg-[#0B1120] text-xs font-semibold text-[#94A3B8] uppercase">
                     <th className="px-4 py-3">Fonte</th>
                     <th className="px-4 py-3">Última Coleta</th>
                     <th className="px-4 py-3">Última Data Base</th>
@@ -247,7 +247,7 @@ export function ConfiguracoesView({ onRefreshAll }: ConfiguracoesViewProps) {
                     <th className="px-4 py-3">Situação</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#1E2E4A]/60">
+                <tbody className="divide-y divide-[#334155]/60">
                   {diagnostics?.caches.map((c) => (
                     <tr key={c.cache_key}>
                       <td className="px-4 py-3">
@@ -286,13 +286,13 @@ export function ConfiguracoesView({ onRefreshAll }: ConfiguracoesViewProps) {
             </div>
           </div>
 
-          <div className="rounded-xl border border-[#1E2E4A] bg-[#111C31] p-5 space-y-3">
+          <div className="rounded-xl border border-[#334155] bg-[#1E293B] p-5 space-y-3">
             <h3 className="heading-section text-base">Arquivos Locais Persistidos (Pasta data/)</h3>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {diagnostics?.cacheFiles.map((f) => (
                 <div
                   key={f.name}
-                  className="flex items-center justify-between rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 text-xs"
+                  className="flex items-center justify-between rounded-lg border border-[#334155] bg-[#0B1120] px-3 py-2 text-xs"
                 >
                   <span className="truncate font-mono text-[#F1F5F9]">{f.name}</span>
                   <span className="font-mono text-xs tabular-nums text-[#94A3B8]">

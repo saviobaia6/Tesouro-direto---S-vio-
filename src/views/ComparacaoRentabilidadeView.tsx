@@ -206,14 +206,14 @@ export function ComparacaoRentabilidadeView({ offers, macro }: ComparacaoRentabi
           type="button"
           onClick={() => void runCompare(ativos)}
           disabled={loading}
-          className="min-h-[44px] rounded-lg bg-[#D6A84B] px-4 py-2 text-xs font-bold text-[#0A111F] hover:bg-[#F0D48A] disabled:opacity-50"
+          className="min-h-[44px] rounded-xl bg-[#10B981] px-4 py-2 text-xs font-bold text-[#0B1120] hover:bg-[#34D399] disabled:opacity-50"
         >
           {loading ? "Calculando..." : "Recalcular Comparação"}
         </button>
       </div>
 
       {/* Premissas Globais */}
-      <div className="grid grid-cols-2 gap-4 rounded-xl border border-[#1E2E4A] bg-[#111C31] p-5 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="grid grid-cols-2 gap-4 rounded-xl border border-[#334155] bg-[#1E293B] p-5 sm:grid-cols-3 lg:grid-cols-6">
         <div>
           <label className="mb-1 block text-xs font-semibold text-[#94A3B8]">Inicial (R$)</label>
           <input
@@ -222,7 +222,7 @@ export function ComparacaoRentabilidadeView({ offers, macro }: ComparacaoRentabi
             step={500}
             value={valorInicial}
             onChange={(e) => setValorInicial(Number(e.target.value))}
-            className="w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 font-mono text-xs text-[#F1F5F9]"
+            className="w-full rounded-lg border border-[#334155] bg-[#0B1120] px-3 py-2 font-mono text-xs text-[#F1F5F9]"
           />
         </div>
         <div>
@@ -233,7 +233,7 @@ export function ComparacaoRentabilidadeView({ offers, macro }: ComparacaoRentabi
             step={100}
             value={aporteMensal}
             onChange={(e) => setAporteMensal(Number(e.target.value))}
-            className="w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 font-mono text-xs text-[#F1F5F9]"
+            className="w-full rounded-lg border border-[#334155] bg-[#0B1120] px-3 py-2 font-mono text-xs text-[#F1F5F9]"
           />
         </div>
         <div>
@@ -244,7 +244,7 @@ export function ComparacaoRentabilidadeView({ offers, macro }: ComparacaoRentabi
             step={30}
             value={prazoDias}
             onChange={(e) => setPrazoDias(Number(e.target.value))}
-            className="w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 font-mono text-xs text-[#F1F5F9]"
+            className="w-full rounded-lg border border-[#334155] bg-[#0B1120] px-3 py-2 font-mono text-xs text-[#F1F5F9]"
           />
         </div>
         <div>
@@ -254,7 +254,7 @@ export function ComparacaoRentabilidadeView({ offers, macro }: ComparacaoRentabi
             step={0.1}
             value={cdiPct}
             onChange={(e) => setCdiPct(Number(e.target.value))}
-            className="w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 font-mono text-xs text-[#F1F5F9]"
+            className="w-full rounded-lg border border-[#334155] bg-[#0B1120] px-3 py-2 font-mono text-xs text-[#F1F5F9]"
           />
         </div>
         <div>
@@ -264,7 +264,7 @@ export function ComparacaoRentabilidadeView({ offers, macro }: ComparacaoRentabi
             step={0.1}
             value={selicPct}
             onChange={(e) => setSelicPct(Number(e.target.value))}
-            className="w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 font-mono text-xs text-[#F1F5F9]"
+            className="w-full rounded-lg border border-[#334155] bg-[#0B1120] px-3 py-2 font-mono text-xs text-[#F1F5F9]"
           />
         </div>
         <div>
@@ -274,13 +274,13 @@ export function ComparacaoRentabilidadeView({ offers, macro }: ComparacaoRentabi
             step={0.1}
             value={ipcaPct}
             onChange={(e) => setIpcaPct(Number(e.target.value))}
-            className="w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 font-mono text-xs text-[#F1F5F9]"
+            className="w-full rounded-lg border border-[#334155] bg-[#0B1120] px-3 py-2 font-mono text-xs text-[#F1F5F9]"
           />
         </div>
       </div>
 
       {/* Editor de Taxas dos Ativos */}
-      <div className="rounded-xl border border-[#1E2E4A] bg-[#111C31] p-5 space-y-3">
+      <div className="rounded-xl border border-[#334155] bg-[#1E293B] p-5 space-y-3">
         <div className="flex items-center justify-between">
           <div>
             <h2 className="font-['Plus_Jakarta_Sans'] text-sm font-semibold text-[#F1F5F9]">
@@ -293,9 +293,9 @@ export function ComparacaoRentabilidadeView({ offers, macro }: ComparacaoRentabi
           <button
             type="button"
             onClick={addCustomAsset}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3.5 py-2 text-xs font-semibold text-[#CBD5E1] hover:border-[#D6A84B]"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[#334155] bg-[#0B1120] px-3.5 py-2 text-xs font-semibold text-[#CBD5E1] hover:border-[#10B981]"
           >
-            <Plus className="h-3.5 w-3.5 text-[#D6A84B]" />
+            <Plus className="h-3.5 w-3.5 text-[#10B981]" />
             Adicionar CDB/LCI
           </button>
         </div>
@@ -304,7 +304,7 @@ export function ComparacaoRentabilidadeView({ offers, macro }: ComparacaoRentabi
           {ativos.map((a) => (
             <div
               key={a.id}
-              className="flex items-center justify-between gap-2 rounded-lg border border-[#1E2E4A] bg-[#0A111F] p-3"
+              className="flex items-center justify-between gap-2 rounded-lg border border-[#334155] bg-[#0B1120] p-3"
             >
               <div className="min-w-0 flex-1">
                 <input
@@ -333,7 +333,7 @@ export function ComparacaoRentabilidadeView({ offers, macro }: ComparacaoRentabi
                   step={0.5}
                   value={a.taxaInformada}
                   onChange={(e) => updateAtivo(a.id, { taxaInformada: Number(e.target.value) })}
-                  className="w-20 rounded border border-[#1E2E4A] bg-[#111C31] px-2 py-1 text-right font-mono text-xs text-[#F1F5F9]"
+                  className="w-20 rounded border border-[#334155] bg-[#1E293B] px-2 py-1 text-right font-mono text-xs text-[#F1F5F9]"
                 />
               )}
 
@@ -353,11 +353,11 @@ export function ComparacaoRentabilidadeView({ offers, macro }: ComparacaoRentabi
       </div>
 
       {/* Tabela Comparativa de Resultados */}
-      <div className="rounded-xl border border-[#1E2E4A] bg-[#111C31] overflow-hidden">
+      <div className="rounded-xl border border-[#334155] bg-[#1E293B] overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-[#1E2E4A] bg-[#0D1628] text-xs font-semibold text-[#94A3B8] uppercase">
+              <tr className="border-b border-[#334155] bg-[#0B1120] text-xs font-semibold text-[#94A3B8] uppercase">
                 <th className="px-4 py-3">Investimento</th>
                 <th className="px-4 py-3">Origem da Taxa</th>
                 <th className="px-4 py-3 text-right">Taxa Efetiva</th>
@@ -369,9 +369,9 @@ export function ComparacaoRentabilidadeView({ offers, macro }: ComparacaoRentabi
                 <th className="px-4 py-3 text-right">Dif. p/ CDI</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#1E2E4A]/60">
+            <tbody className="divide-y divide-[#334155]/60">
               {results.map((r, i) => (
-                <tr key={r.id} className={i === 0 ? "bg-[#22C55E]/5" : "hover:bg-[#17243E]/60"}>
+                <tr key={r.id} className={i === 0 ? "bg-[#22C55E]/5" : "hover:bg-[#0B1120]/50"}>
                   <td className="px-4 py-3 font-medium text-[#F1F5F9]">{r.nome}</td>
                   <td className="px-4 py-3 text-xs text-[#94A3B8]">
                     {r.origemTaxa === "usuario" ? "Informada pelo usuário" : "Mercado oficial"}
@@ -417,7 +417,7 @@ export function ComparacaoRentabilidadeView({ offers, macro }: ComparacaoRentabi
           title="Ranking por Valor Líquido Final"
           subtitle={`Comparação pós-impostos para ${prazoDias} dias corridos`}
           data={barData}
-          layout={{ yaxis: { title: { text: "Valor Líquido (R$)" }, gridcolor: "#1E2E4A" } }}
+          layout={{ yaxis: { title: { text: "Valor Líquido (R$)" }, gridcolor: "#334155" } }}
           source="Motor Tributário Brasileiro (IR Regressivo, IOF e Custódia B3)"
           csvExport={{
             filename: "comparacao_rentabilidade_liquida.csv",
@@ -448,7 +448,7 @@ export function ComparacaoRentabilidadeView({ offers, macro }: ComparacaoRentabi
           title="Evolução Mensal Líquida Comparada"
           subtitle="Crescimento acumulado descontando IR, IOF e custódia ao longo do prazo"
           data={lineData}
-          layout={{ yaxis: { title: { text: "Saldo Líquido (R$)" }, gridcolor: "#1E2E4A" } }}
+          layout={{ yaxis: { title: { text: "Saldo Líquido (R$)" }, gridcolor: "#334155" } }}
           source="Motor Tributário Brasileiro + Taxas Informadas / BCB"
         />
       </div>

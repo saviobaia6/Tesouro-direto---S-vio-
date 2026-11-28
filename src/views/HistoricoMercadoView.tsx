@@ -98,7 +98,7 @@ export function HistoricoMercadoView({ macro }: HistoricoMercadoViewProps) {
           </p>
         </div>
 
-        <div className="flex rounded-lg border border-[#1E2E4A] bg-[#0D1628] p-1">
+        <div className="flex rounded-lg border border-[#334155] bg-[#0B1120] p-1">
           {[
             { label: "90D", days: 90 },
             { label: "180D", days: 180 },
@@ -110,9 +110,9 @@ export function HistoricoMercadoView({ macro }: HistoricoMercadoViewProps) {
               type="button"
               onClick={() => setWindowDays(opt.days)}
               className={`min-h-[44px] rounded-md px-3.5 py-2 text-xs font-semibold transition-colors ${
-                windowDays === opt.days
-                  ? "bg-[#D6A84B] text-[#0A111F]"
-                  : "text-[#CBD5E1] hover:text-white"
+                  windowDays === opt.days
+                    ? "bg-[#10B981] text-[#0B1120]"
+                    : "text-[#CBD5E1] hover:text-white"
               }`}
             >
               {opt.label}
@@ -122,24 +122,24 @@ export function HistoricoMercadoView({ macro }: HistoricoMercadoViewProps) {
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-xl border border-[#1E2E4A] bg-[#111C31] p-4">
+        <div className="rounded-xl border border-[#334155] bg-[#1E293B] p-4">
           <div className="text-xs text-[#94A3B8]">Selic Meta Vigente</div>
           <div className="mt-1 font-mono text-2xl font-bold tabular-nums text-[#F1F5F9]">{pct(macro?.selicMeta)}</div>
           <div className="mt-1 text-xs tabular-nums text-[#94A3B8]">Data: {fmtDate(macro?.selicMetaDate)}</div>
         </div>
-        <div className="rounded-xl border border-[#1E2E4A] bg-[#111C31] p-4">
+        <div className="rounded-xl border border-[#334155] bg-[#1E293B] p-4">
           <div className="text-xs text-[#94A3B8]">CDI Anualizado</div>
           <div className="mt-1 font-mono text-2xl font-bold tabular-nums text-[#7DD3FC]">
             {pct(macro?.cdiAnualizado)}
           </div>
           <div className="mt-1 text-xs tabular-nums text-[#94A3B8]">Data: {fmtDate(macro?.cdiDate)}</div>
         </div>
-        <div className="rounded-xl border border-[#1E2E4A] bg-[#111C31] p-4">
+        <div className="rounded-xl border border-[#334155] bg-[#1E293B] p-4">
           <div className="text-xs text-[#94A3B8]">IPCA Acumulado 12m</div>
-          <div className="mt-1 font-mono text-2xl font-bold tabular-nums text-[#F0D48A]">{pct(macro?.ipca12m)}</div>
+          <div className="mt-1 font-mono text-2xl font-bold tabular-nums text-[#F59E0B]">{pct(macro?.ipca12m)}</div>
           <div className="mt-1 text-xs tabular-nums text-[#94A3B8]">Ref.: {fmtDate(macro?.ipcaDate)}</div>
         </div>
-        <div className="rounded-xl border border-[#1E2E4A] bg-[#111C31] p-4">
+        <div className="rounded-xl border border-[#334155] bg-[#1E293B] p-4">
           <div className="text-xs text-[#94A3B8]">PTAX Venda</div>
           <div className="mt-1 font-mono text-2xl font-bold tabular-nums text-[#4ADE80]">
             R$ {num(macro?.ptaxVenda, 4)}
@@ -153,7 +153,7 @@ export function HistoricoMercadoView({ macro }: HistoricoMercadoViewProps) {
           title="Histórico CDI × Selic Diária Anualizada"
           subtitle="Taxas anuais equivalentes em base 252 dias úteis"
           data={ratesTraces}
-          layout={{ yaxis: { title: { text: "Taxa (% a.a.)" }, gridcolor: "#1E2E4A" } }}
+          layout={{ yaxis: { title: { text: "Taxa (% a.a.)" }, gridcolor: "#334155" } }}
           source={macro?.source}
           updatedAt={macro?.fetchedAt}
           csvExport={{
@@ -168,7 +168,7 @@ export function HistoricoMercadoView({ macro }: HistoricoMercadoViewProps) {
           subtitle="Variação mensal (barras) e acumulado em 12 meses (linha)"
           data={ipcaTraces}
           layout={{
-            yaxis: { title: { text: "IPCA Mensal (%)" }, gridcolor: "#1E2E4A" },
+            yaxis: { title: { text: "IPCA Mensal (%)" }, gridcolor: "#334155" },
             yaxis2: {
               title: { text: "Acumulado 12m (%)" },
               overlaying: "y",
@@ -192,7 +192,7 @@ export function HistoricoMercadoView({ macro }: HistoricoMercadoViewProps) {
             subtitle="Cotação oficial de fechamento PTAX do Banco Central"
             data={ptaxTraces}
             height={320}
-            layout={{ yaxis: { title: { text: "Cotação (R$)" }, gridcolor: "#1E2E4A" } }}
+            layout={{ yaxis: { title: { text: "Cotação (R$)" }, gridcolor: "#334155" } }}
             source={macro?.source}
             updatedAt={macro?.fetchedAt}
             csvExport={{

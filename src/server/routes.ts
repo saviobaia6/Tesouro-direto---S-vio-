@@ -36,6 +36,8 @@ import {
   isHttpsRequest,
   requireAdmin,
   requireAuth,
+  resolveSessionFromRequest,
+  signSessionToken,
   verifyCsrf,
 } from "./middleware/auth.ts";
 import { evaluateSmartAlerts } from "./services/alertsService.ts";
@@ -219,6 +221,22 @@ const restoreBackupSchema = z.object({
   settings: z.record(z.string(), z.string().max(80)).optional(),
 });
 
+const clearPortfolioSchema = z
+  .object({
+    confirmClear: z.literal(true, {
+      message: "Confirmação explícita obrigatória para limpar a carteira.",
+    }),
+    scope: z.enum(["all", "category", "selected"]).default("all"),
+    category: z.string().trim().min(1).max(80).optional(),
+    assetIds: z.array(z.coerce.number().int().positive()).max(500).optional(),
+  })
+  .refine((d) => d.scope !== "category" || Boolean(d.category), {
+    message: "Informe a categoria para limpeza.",
+  })
+  .refine((d) => d.scope !== "selected" || (Array.isArray(d.assetIds) && d.assetIds.length > 0), {
+    message: "Selecione ao menos um ativo para limpar.",
+  });
+
 const settingsSchema = z.object({
   default_selic: z.coerce.number().finite().min(0).max(100).optional(),
   default_cdi: z.coerce.number().finite().min(0).max(100).optional(),
@@ -364,9 +382,10 @@ export function createApiRouter(options?: { disableRateLimit?: boolean }): Route
     const currentDb = getDb();
     ensureEnvAdminUser(currentDb);
     const setupNeeded = needsInitialSetup(currentDb);
-    const csrfToken = ensureCsrfToken(req);
+    const resolved = resolveSessionFromRequest(req);
+    const csrfToken = resolved?.csrfToken || ensureCsrfToken(req);
 
-    if (!req.session?.userId) {
+    if (!resolved) {
       await saveSessionAsync(req).catch(() => {});
       res.json({
         authenticated: false,
@@ -379,7 +398,7 @@ export function createApiRouter(options?: { disableRateLimit?: boolean }): Route
 
     const user = currentDb
       .prepare("SELECT id, email, name, role FROM users WHERE id = ?")
-      .get(req.session.userId) as
+      .get(resolved.userId) as
       | { id: number; email: string; name: string; role: "admin" | "user" }
       | undefined;
 
@@ -399,6 +418,7 @@ export function createApiRouter(options?: { disableRateLimit?: boolean }): Route
       needsSetup: false,
       user,
       csrfToken,
+      sessionToken: signSessionToken(resolved.sid),
     });
   });
 
@@ -430,8 +450,9 @@ export function createApiRouter(options?: { disableRateLimit?: boolean }): Route
       const csrfToken = ensureCsrfToken(req);
       setSessionCookieSecurity(req);
       await saveSessionAsync(req);
+      const sessionToken = signSessionToken(req.sessionID);
 
-      res.status(201).json({ ok: true, user, csrfToken });
+      res.status(201).json({ ok: true, user, csrfToken, sessionToken });
     } catch (err) {
       res.status(400).json({
         error: err instanceof Error ? err.message : "Não foi possível concluir a configuração inicial.",
@@ -462,8 +483,9 @@ export function createApiRouter(options?: { disableRateLimit?: boolean }): Route
       const csrfToken = ensureCsrfToken(req);
       setSessionCookieSecurity(req);
       await saveSessionAsync(req);
+      const sessionToken = signSessionToken(req.sessionID);
 
-      res.status(201).json({ ok: true, user, csrfToken });
+      res.status(201).json({ ok: true, user, csrfToken, sessionToken });
     } catch (err) {
       res.status(400).json({
         error: err instanceof Error ? err.message : "Falha ao criar usuário.",
@@ -498,8 +520,9 @@ export function createApiRouter(options?: { disableRateLimit?: boolean }): Route
     const csrfToken = ensureCsrfToken(req);
     setSessionCookieSecurity(req);
     await saveSessionAsync(req);
+    const sessionToken = signSessionToken(req.sessionID);
 
-    res.json({ ok: true, user: result.user, csrfToken });
+    res.json({ ok: true, user: result.user, csrfToken, sessionToken });
   });
 
   router.post("/auth/logout", requireAuth, verifyCsrf, (req: Request, res: Response) => {
@@ -515,14 +538,20 @@ export function createApiRouter(options?: { disableRateLimit?: boolean }): Route
       });
     }
 
-    req.session.destroy((err) => {
-      if (err) {
-        res.status(500).json({ error: "Erro ao encerrar sessão." });
-        return;
-      }
-      res.clearCookie("savio_cdi.sid");
-      res.json({ ok: true });
-    });
+    const sidToDelete = req.resolvedSession?.sid || req.sessionID;
+    if (sidToDelete) {
+      currentDb.prepare("DELETE FROM sessions WHERE sid = ?").run(sidToDelete);
+    }
+
+    if (req.session) {
+      req.session.destroy(() => {
+        res.clearCookie("savio_cdi.sid");
+        res.json({ ok: true });
+      });
+      return;
+    }
+    res.clearCookie("savio_cdi.sid");
+    res.json({ ok: true });
   });
 
   router.post("/auth/recovery/request", authLimiter, (req: Request, res: Response) => {
@@ -1239,9 +1268,10 @@ export function createApiRouter(options?: { disableRateLimit?: boolean }): Route
       remaining_quantity: number;
     }>;
 
+    const forceRefresh = req.query.refresh === "true";
     const [macro, tdData] = await Promise.all([
-      getBcbMacroIndicators(false).catch(() => null),
-      getTesouroOffers(false).catch(() => null),
+      getBcbMacroIndicators(forceRefresh).catch(() => null),
+      getTesouroOffers(forceRefresh).catch(() => null),
     ]);
     const settings = getAllSettings(currentDb);
 
@@ -1585,6 +1615,8 @@ export function createApiRouter(options?: { disableRateLimit?: boolean }): Route
         taxAndCustody: a.estimatedTaxAndCustody,
         annualRateEstimatedPct: a.annualRateEstimatedPct,
       })),
+      updatedAt: new Date().toISOString(),
+      tesouroBaseDate: tdData?.latestDate ?? null,
       methodologyNote:
         "Posições do Tesouro Direto com quantidade sincronizada são avaliadas pelo PU oficial vigente do Tesouro Transparente; tributação IOF/IR calculada por lote individual; evolução mensal/anual reconstruída deterministicamente sobre lotes e taxas contratadas reais.",
     });
@@ -1915,6 +1947,261 @@ export function createApiRouter(options?: { disableRateLimit?: boolean }): Route
     }
   });
 
+  router.post("/portfolio/clear", requireAuth, verifyCsrf, (req: Request, res: Response) => {
+    const parsed = clearPortfolioSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({
+        error: parsed.error.issues[0]?.message || "Parâmetros inválidos para limpar a carteira.",
+      });
+      return;
+    }
+
+    const userId = req.authUser!.id;
+    const currentDb = getDb();
+    const { scope, category, assetIds } = parsed.data;
+
+    try {
+      const result = currentDb.transaction(() => {
+        const prevAssets = currentDb
+          .prepare("SELECT * FROM portfolio_assets WHERE user_id = ?")
+          .all(userId) as PortfolioAsset[];
+        const prevTxs = currentDb
+          .prepare("SELECT * FROM portfolio_transactions WHERE user_id = ?")
+          .all(userId);
+        const prevLots = currentDb
+          .prepare("SELECT * FROM investment_lots WHERE user_id = ?")
+          .all(userId);
+
+        let targetAssets: PortfolioAsset[] = [];
+        if (scope === "all") {
+          targetAssets = prevAssets;
+        } else if (scope === "category" && category) {
+          targetAssets = prevAssets.filter((a) => a.category === category);
+        } else if (scope === "selected" && assetIds) {
+          const wanted = new Set(assetIds);
+          targetAssets = prevAssets.filter((a) => wanted.has(a.id));
+        }
+
+        if (targetAssets.length === 0) {
+          return { removedCount: 0, snapshotChecksum: null as string | null };
+        }
+
+        const preSnapshot = JSON.stringify({
+          assets: prevAssets,
+          transactions: prevTxs,
+          lots: prevLots,
+        });
+        const preChecksum = crypto.createHash("sha256").update(preSnapshot).digest("hex");
+
+        currentDb
+          .prepare(
+            `INSERT INTO backup_history (user_id, action_type, assets_count, checksum_sha256, snapshot_json)
+             VALUES (?, 'AUTO_PRE_CLEAR', ?, ?, ?)`
+          )
+          .run(userId, prevAssets.length, preChecksum, preSnapshot);
+
+        if (scope === "all") {
+          currentDb.prepare("DELETE FROM investment_lots WHERE user_id = ?").run(userId);
+          currentDb.prepare("DELETE FROM portfolio_transactions WHERE user_id = ?").run(userId);
+          currentDb.prepare("DELETE FROM portfolio_assets WHERE user_id = ?").run(userId);
+        } else {
+          const ids = targetAssets.map((a) => a.id);
+          const placeholders = ids.map(() => "?").join(", ");
+          currentDb
+            .prepare(`DELETE FROM investment_lots WHERE user_id = ? AND asset_id IN (${placeholders})`)
+            .run(userId, ...ids);
+          currentDb
+            .prepare(
+              `DELETE FROM portfolio_transactions WHERE user_id = ? AND asset_id IN (${placeholders})`
+            )
+            .run(userId, ...ids);
+          currentDb
+            .prepare(`DELETE FROM portfolio_assets WHERE user_id = ? AND id IN (${placeholders})`)
+            .run(userId, ...ids);
+        }
+
+        writeAuditLog(currentDb, {
+          userId,
+          action: "PORTFOLIO_CLEAR",
+          entity: "portfolio_assets",
+          previousData: {
+            assetsCount: prevAssets.length,
+            preClearChecksum: preChecksum,
+            scope,
+            category: category ?? null,
+          },
+          newData: { removedCount: targetAssets.length, scope },
+          ipAddress: getClientIp(req),
+          requestId: req.requestId,
+        });
+
+        return { removedCount: targetAssets.length, snapshotChecksum: preChecksum };
+      })();
+
+      res.json({ ok: true, ...result });
+    } catch (err) {
+      res.status(400).json({
+        error: err instanceof Error ? err.message : "Erro ao limpar carteira.",
+      });
+    }
+  });
+
+  router.post(
+    "/portfolio/snapshots/:id/restore",
+    requireAuth,
+    verifyCsrf,
+    (req: Request, res: Response) => {
+      const id = Number(req.params.id);
+      if (!Number.isInteger(id) || id <= 0) {
+        res.status(400).json({ error: "ID de snapshot inválido." });
+        return;
+      }
+
+      const userId = req.authUser!.id;
+      const currentDb = getDb();
+      const row = currentDb
+        .prepare("SELECT * FROM backup_history WHERE id = ? AND user_id = ?")
+        .get(id, userId) as
+        | { id: number; action_type: string; snapshot_json: string }
+        | undefined;
+
+      if (!row) {
+        res.status(404).json({ error: "Snapshot não encontrado para este usuário." });
+        return;
+      }
+
+      try {
+        const raw = JSON.parse(row.snapshot_json) as unknown;
+        const rawAssets = Array.isArray(raw)
+          ? raw
+          : raw && typeof raw === "object" && Array.isArray((raw as { assets?: unknown }).assets)
+            ? (raw as { assets: unknown[] }).assets
+            : null;
+
+        if (!rawAssets) {
+          res.status(400).json({ error: "Snapshot sem lista válida de ativos." });
+          return;
+        }
+
+        const parsedAssets = restoreBackupSchema.shape.assets.safeParse(rawAssets);
+        if (!parsedAssets.success) {
+          res.status(400).json({
+            error: parsedAssets.error.issues[0]?.message || "Conteúdo do snapshot inválido.",
+          });
+          return;
+        }
+
+        const assetsList = parsedAssets.data;
+
+        currentDb.transaction(() => {
+          const prevAssets = currentDb
+            .prepare("SELECT * FROM portfolio_assets WHERE user_id = ?")
+            .all(userId);
+          const prevTxs = currentDb
+            .prepare("SELECT * FROM portfolio_transactions WHERE user_id = ?")
+            .all(userId);
+          const prevLots = currentDb
+            .prepare("SELECT * FROM investment_lots WHERE user_id = ?")
+            .all(userId);
+
+          const preSnapshot = JSON.stringify({
+            assets: prevAssets,
+            transactions: prevTxs,
+            lots: prevLots,
+          });
+          const preChecksum = crypto.createHash("sha256").update(preSnapshot).digest("hex");
+
+          currentDb
+            .prepare(
+              `INSERT INTO backup_history (user_id, action_type, assets_count, checksum_sha256, snapshot_json)
+               VALUES (?, 'AUTO_PRE_RESTORE', ?, ?, ?)`
+            )
+            .run(userId, prevAssets.length, preChecksum, preSnapshot);
+
+          currentDb.prepare("DELETE FROM investment_lots WHERE user_id = ?").run(userId);
+          currentDb.prepare("DELETE FROM portfolio_transactions WHERE user_id = ?").run(userId);
+          currentDb.prepare("DELETE FROM portfolio_assets WHERE user_id = ?").run(userId);
+
+          const insertAsset = currentDb.prepare(
+            `INSERT INTO portfolio_assets
+             (user_id, name, category, institution, invested_amount, application_date, contracted_rate, rate_value, indexer, maturity_date, quantity, notes)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          );
+          const insertLot = currentDb.prepare(
+            `INSERT INTO investment_lots
+             (id, asset_id, user_id, application_date, principal, remaining_principal, quantity, remaining_quantity, notes)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          );
+          const insertMovement = currentDb.prepare(
+            `INSERT INTO portfolio_transactions (asset_id, user_id, lot_id, type, amount, quantity_delta, tx_date, notes)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+          );
+
+          for (const a of assetsList) {
+            const info = insertAsset.run(
+              userId,
+              a.name,
+              a.category,
+              a.institution,
+              a.invested_amount,
+              a.application_date,
+              a.contracted_rate,
+              a.rate_value,
+              a.indexer,
+              a.maturity_date ?? null,
+              a.quantity,
+              a.notes
+            );
+            const newId = Number(info.lastInsertRowid);
+            const lotId = `LOT-${newId}-${crypto.randomBytes(4).toString("hex")}`;
+            const qty = a.quantity > 0 ? a.quantity : 1;
+
+            if (a.invested_amount > 0) {
+              insertLot.run(
+                lotId,
+                newId,
+                userId,
+                a.application_date,
+                a.invested_amount,
+                a.invested_amount,
+                qty,
+                qty,
+                "Restaurado via snapshot"
+              );
+              insertMovement.run(
+                newId,
+                userId,
+                lotId,
+                "APORTE",
+                a.invested_amount,
+                qty,
+                a.application_date,
+                "Restaurado via snapshot"
+              );
+            }
+          }
+
+          writeAuditLog(currentDb, {
+            userId,
+            action: "PORTFOLIO_SNAPSHOT_RESTORE",
+            entity: "backup_history",
+            entityId: id,
+            previousData: { assetsCount: prevAssets.length, preRestoreChecksum: preChecksum },
+            newData: { restoredCount: assetsList.length, sourceSnapshotId: id },
+            ipAddress: getClientIp(req),
+            requestId: req.requestId,
+          });
+        })();
+
+        res.json({ ok: true, restoredCount: assetsList.length });
+      } catch (err) {
+        res.status(400).json({
+          error: err instanceof Error ? err.message : "Erro ao restaurar snapshot.",
+        });
+      }
+    }
+  );
+
   router.get("/portfolio/audit-logs", requireAuth, (req: Request, res: Response) => {
     const currentDb = getDb();
     const userId = req.authUser!.id;
@@ -2056,7 +2343,7 @@ export function createApiRouter(options?: { disableRateLimit?: boolean }): Route
       });
 
   const getUserAssetsIfAuthenticated = (req: Request): PortfolioAsset[] => {
-    const uid = req.session?.userId;
+    const uid = resolveSessionFromRequest(req)?.userId;
     if (!uid) return [];
     return getDb()
       .prepare("SELECT * FROM portfolio_assets WHERE user_id = ? ORDER BY updated_at DESC")
@@ -2301,10 +2588,11 @@ export function createApiRouter(options?: { disableRateLimit?: boolean }): Route
         getMarketNews({ forceRefresh: false }).catch(() => ({ items: [] })),
       ]);
 
+      const resolved = resolveSessionFromRequest(req);
       const assets = getUserAssetsIfAuthenticated(req);
       const evaluation = evaluateSmartAlerts({
         db: currentDb,
-        userId: req.session?.userId ?? null,
+        userId: resolved?.userId ?? null,
         offers: tesouro?.offers ?? [],
         selicMeta: macro?.selicMeta ?? null,
         ipca12m: macro?.ipca12m ?? null,
@@ -2315,7 +2603,7 @@ export function createApiRouter(options?: { disableRateLimit?: boolean }): Route
 
       res.json({
         ...evaluation,
-        authenticated: Boolean(req.session?.userId),
+        authenticated: Boolean(resolved?.userId),
         evaluatedAt: new Date().toISOString(),
       });
     } catch (err) {

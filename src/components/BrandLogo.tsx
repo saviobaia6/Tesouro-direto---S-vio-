@@ -10,10 +10,10 @@ export function BrandLogo({
   className = "",
 }: BrandLogoProps) {
   const isMono = variant === "monochrome";
-  const strokeMain = isMono ? "currentColor" : "#D6A84B";
-  const strokeInner = isMono ? "currentColor" : "#F0D48A";
-  const hexFill = isMono ? "none" : "#14243D";
-  const growthColor = isMono ? "currentColor" : "#16A34A";
+  const strokeMain = isMono ? "currentColor" : "#10B981";
+  const strokeInner = isMono ? "currentColor" : "#F8FAFC";
+  const hexFill = isMono ? "none" : "#1E293B";
+  const accentColor = isMono ? "currentColor" : "#F59E0B";
 
   if (variant === "compact") {
     return (
@@ -23,9 +23,9 @@ export function BrandLogo({
           viewBox="0 0 64 64"
           className="h-9 w-9 shrink-0"
           role="img"
-          aria-label="SAVIO CDI"
+          aria-label="Sávio CDI"
         >
-          <rect width="64" height="64" rx="14" fill="#0A111F" stroke="#1E2E4A" strokeWidth="1.5" />
+          <rect width="64" height="64" rx="14" fill="#0B1120" stroke="#334155" strokeWidth="1.5" />
           <path
             d="M32 9 L12 20.5 L12 43.5 L32 55 L52 43.5 L52 20.5 L32 9Z"
             fill={hexFill}
@@ -42,12 +42,12 @@ export function BrandLogo({
           />
         </svg>
         <div className="leading-none">
-          <div className="font-['Plus_Jakarta_Sans'] text-sm font-extrabold tracking-wider text-white">
-            SAVIO <span className="text-[#D6A84B]">CDI</span>
+          <div className="font-['Plus_Jakarta_Sans'] text-sm font-extrabold tracking-wider text-[#F8FAFC] whitespace-nowrap">
+            SÁVIO <span className="text-[#10B981]">CDI</span>
           </div>
           {showSubtitle && (
             <div className="mt-1 text-xs font-medium tracking-wide text-[#94A3B8]">
-              Plataforma Inteligente
+              Tesouro & Renda Fixa
             </div>
           )}
         </div>
@@ -64,13 +64,13 @@ export function BrandLogo({
         role="img"
         aria-labelledby="brand-svg-title"
       >
-        <title id="brand-svg-title">Logo SAVIO CDI</title>
+        <title id="brand-svg-title">Logo Sávio CDI</title>
         <rect
           width="72"
           height="72"
           rx="16"
-          fill={isMono ? "none" : "#0A111F"}
-          stroke={isMono ? "currentColor" : "#1E2E4A"}
+          fill={isMono ? "none" : "#0B1120"}
+          stroke={isMono ? "currentColor" : "#334155"}
           strokeWidth="2"
         />
         <path
@@ -90,7 +90,7 @@ export function BrandLogo({
         <path
           d="M47 18 L55 13 M55 13 L55 20 M55 13 L48 13"
           fill="none"
-          stroke={growthColor}
+          stroke={accentColor}
           strokeWidth="2.4"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -99,17 +99,17 @@ export function BrandLogo({
       <div className="min-w-0 leading-tight">
         <div
           className={`font-['Plus_Jakarta_Sans'] text-base font-extrabold tracking-wider whitespace-nowrap ${
-            isMono ? "text-current" : "text-white"
+            isMono ? "text-current" : "text-[#F8FAFC]"
           }`}
         >
-          SAVIO <span className={isMono ? "text-current" : "text-[#D6A84B]"}>CDI</span>
+          SÁVIO <span className={isMono ? "text-current" : "text-[#10B981]"}>CDI</span>
         </div>
         <div
           className={`mt-0.5 text-xs font-medium tracking-wide ${
             isMono ? "text-current opacity-80" : "text-[#94A3B8]"
           }`}
         >
-          {showSubtitle ? "Plataforma Inteligente de Investimentos" : "Tesouro & Renda Fixa"}
+          {showSubtitle ? "Plataforma Inteligente de Investimentos" : "Tesouro Direto & Renda Fixa"}
         </div>
       </div>
     </div>

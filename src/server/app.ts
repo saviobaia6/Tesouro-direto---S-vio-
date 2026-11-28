@@ -1,37 +1,16 @@
 import BetterSqlite3SessionStore from "better-sqlite3-session-store";
-import crypto from "crypto";
 import express, { type NextFunction, type Request, type Response } from "express";
 import rateLimit from "express-rate-limit";
 import session from "express-session";
 import helmet from "helmet";
 import { getDb } from "./db.ts";
 import { logEvent } from "./logger.ts";
-import { attachRequestContext, isHttpsRequest } from "./middleware/auth.ts";
+import { attachRequestContext, isHttpsRequest, resolveSessionSecret } from "./middleware/auth.ts";
 import { createApiRouter } from "./routes.ts";
 
 export interface CreateAppOptions {
   disableRateLimit?: boolean;
   disableSessionCleanupTimer?: boolean;
-}
-
-let fallbackEphemeralSecret: string | null = null;
-
-function resolveSessionSecret(): string {
-  const configured = process.env.SESSION_SECRET?.trim();
-  if (configured && configured.length >= 16) {
-    return configured;
-  }
-  if (!fallbackEphemeralSecret) {
-    fallbackEphemeralSecret = crypto.randomBytes(32).toString("hex");
-    if (process.env.NODE_ENV !== "test") {
-      logEvent(
-        "warn",
-        "security",
-        "SESSION_SECRET não configurado; usando segredo efêmero em memória para esta execução."
-      );
-    }
-  }
-  return fallbackEphemeralSecret;
 }
 
 export function createApp(options: CreateAppOptions = {}): express.Express {
@@ -98,13 +77,30 @@ export function createApp(options: CreateAppOptions = {}): express.Express {
   });
 
   const SqliteStore = BetterSqlite3SessionStore(session);
-  const store = new SqliteStore({
+  type ConcreteStoreInstance = {
+    get: session.Store["get"];
+    set: session.Store["set"];
+    destroy: session.Store["destroy"];
+    startInterval?(): void;
+  };
+  const BaseStore = SqliteStore as unknown as new (opts: {
+    client: typeof db;
+    expired?: { clear?: boolean; intervalMs?: number };
+  }) => ConcreteStoreInstance;
+  const EffectiveStore = options.disableSessionCleanupTimer
+    ? class extends BaseStore {
+        startInterval() {
+          // Desabilita setInterval em testes para evitar event-loop ativo após close()
+        }
+      }
+    : BaseStore;
+  const store = new EffectiveStore({
     client: db,
     expired: {
       clear: !options.disableSessionCleanupTimer,
       intervalMs: 15 * 60 * 1000,
     },
-  });
+  }) as unknown as session.Store;
 
   app.use(
     session({

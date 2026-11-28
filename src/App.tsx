@@ -1,10 +1,13 @@
-import { Menu } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { AuthGate } from "./components/AuthGate.tsx";
 import { BrandLogo } from "./components/BrandLogo.tsx";
-import { Sidebar, type ModuleId } from "./components/Sidebar.tsx";
+import { NotificationBell } from "./components/NotificationBell.tsx";
+import { MobileBottomNav, NAV_ITEMS, Sidebar, type ModuleId } from "./components/Sidebar.tsx";
 import { AuthProvider } from "./context/AuthContext.tsx";
+import { FintechUiProvider, useFintechUi } from "./context/FintechUiContext.tsx";
 import type { MacroIndicators, TesouroTitleOffer } from "./types/finance.ts";
+import { fmtDate } from "./utils/formatters.ts";
 import { CentralMercadoView } from "./views/CentralMercadoView.tsx";
 import { ComparacaoRentabilidadeView } from "./views/ComparacaoRentabilidadeView.tsx";
 import { ComparadorTitulosView } from "./views/ComparadorTitulosView.tsx";
@@ -20,6 +23,8 @@ import { TesouroDiretoView } from "./views/TesouroDiretoView.tsx";
 function AppShell() {
   const [activeModule, setActiveModule] = useState<ModuleId>("dashboard");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [comparatorPreselect, setComparatorPreselect] = useState<string[] | undefined>(undefined);
+  const { hideBalances, toggleHideBalances } = useFintechUi();
 
   const [offers, setOffers] = useState<TesouroTitleOffer[]>([]);
   const [offersMeta, setOffersMeta] = useState<{
@@ -72,11 +77,13 @@ function AppShell() {
     void fetchMarketData(false);
   }, [fetchMarketData]);
 
+  const activeNavLabel = NAV_ITEMS.find((n) => n.id === activeModule)?.label ?? "Dashboard";
+
   return (
-    <div className="flex min-h-screen bg-[#0A111F] text-[#F1F5F9]">
+    <div className="flex min-h-screen bg-[#0B1120] text-[#F8FAFC]">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-[#D6A84B] focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-[#0A111F]"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-[#10B981] focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-[#0B1120]"
       >
         Ir para o conteúdo principal
       </a>
@@ -90,21 +97,66 @@ function AppShell() {
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Barra mobile */}
-        <header className="flex items-center justify-between border-b border-[#1E2E4A] bg-[#0D1628] px-4 py-2.5 lg:hidden print:hidden">
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen(true)}
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[#1E2E4A] bg-[#111C31] px-3.5 py-2 text-xs font-semibold text-[#F1F5F9] hover:border-[#D6A84B]"
-            aria-label="Abrir menu de navegação"
-          >
-            <Menu className="h-4 w-4 text-[#D6A84B]" />
-            Menu
-          </button>
+        {/* Header Mobile Fixo (< 768px) */}
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[#334155] bg-[#0B1120]/95 px-4 backdrop-blur-md md:hidden print:hidden">
           <BrandLogo variant="compact" />
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={toggleHideBalances}
+              aria-label={hideBalances ? "Mostrar saldos" : "Ocultar saldos"}
+              aria-pressed={hideBalances}
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[#334155] bg-[#1E293B] text-[#F8FAFC] transition-colors hover:border-[#10B981]"
+            >
+              {hideBalances ? (
+                <EyeOff className="h-5 w-5 text-[#94A3B8]" />
+              ) : (
+                <Eye className="h-5 w-5 text-[#10B981]" />
+              )}
+            </button>
+            <NotificationBell onOpenAlertsConfig={() => setActiveModule("central_mercado")} />
+          </div>
         </header>
 
-        <main id="main-content" className="mx-auto w-full max-w-[1440px] flex-1 p-4 sm:p-6 lg:p-7">
+        {/* Barra Utilitária Desktop (>= 768px) */}
+        <header className="hidden h-14 items-center justify-between gap-6 border-b border-[#334155] bg-[#0B1120]/90 px-6 md:flex print:hidden">
+          <div className="flex items-center gap-3 text-xs text-[#94A3B8]">
+            <span className="font-['Plus_Jakarta_Sans'] text-sm font-bold text-[#F8FAFC] whitespace-nowrap">
+              {activeNavLabel}
+            </span>
+            {offersMeta?.latestDate && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className="font-mono tabular-nums whitespace-nowrap">
+                  Tesouro Base {fmtDate(offersMeta.latestDate)}
+                </span>
+              </>
+            )}
+          </div>
+
+          <div className="flex items-center gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={toggleHideBalances}
+              aria-label={hideBalances ? "Mostrar saldos" : "Ocultar saldos"}
+              aria-pressed={hideBalances}
+              className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-[#334155] bg-[#1E293B] px-3.5 py-2 text-xs font-semibold text-[#F8FAFC] whitespace-nowrap transition-colors hover:border-[#10B981]"
+            >
+              {hideBalances ? (
+                <EyeOff className="h-4 w-4 text-[#94A3B8]" />
+              ) : (
+                <Eye className="h-4 w-4 text-[#10B981]" />
+              )}
+              {hideBalances ? "Saldos Ocultos" : "Ocultar Saldos"}
+            </button>
+            <NotificationBell onOpenAlertsConfig={() => setActiveModule("central_mercado")} />
+          </div>
+        </header>
+
+        <main
+          id="main-content"
+          className="mx-auto w-full max-w-[1440px] flex-1 p-4 pb-24 sm:p-6 md:pb-7 lg:p-7"
+        >
           {activeModule === "dashboard" && (
             <DashboardView
               offers={offers}
@@ -122,11 +174,24 @@ function AppShell() {
           )}
 
           {activeModule === "tesouro" && (
-            <TesouroDiretoView offers={offers} offersMeta={offersMeta} />
+            <TesouroDiretoView
+              offers={offers}
+              offersMeta={offersMeta}
+              macro={macro}
+              onOpenComparator={(keys) => {
+                setComparatorPreselect(keys);
+                setActiveModule("comparador_titulos");
+              }}
+            />
           )}
 
           {activeModule === "comparador_titulos" && (
-            <ComparadorTitulosView offers={offers} offersMeta={offersMeta} />
+            <ComparadorTitulosView
+              offers={offers}
+              offersMeta={offersMeta}
+              macro={macro}
+              initialSelectedKeys={comparatorPreselect}
+            />
           )}
 
           {activeModule === "historico" && <HistoricoMercadoView macro={macro} />}
@@ -141,10 +206,10 @@ function AppShell() {
 
           {activeModule === "carteira" && (
             <AuthGate
-              title="Minha Carteira — SAVIO CDI"
+              title="Minha Carteira — Sávio CDI"
               subtitle="Entre com sua conta para consultar ativos, lotes individuais, IR/IOF estimado e backups criptografados."
             >
-              <MinhaCarteiraView offers={offers} />
+              <MinhaCarteiraView offers={offers} onRefreshAll={() => fetchMarketData(true)} />
             </AuthGate>
           )}
 
@@ -152,7 +217,7 @@ function AppShell() {
 
           {activeModule === "configuracoes" && (
             <AuthGate
-              title="Configurações — SAVIO CDI"
+              title="Configurações — Sávio CDI"
               subtitle="Autentique-se para gerenciar parâmetros padrão de mercado e diagnósticos."
             >
               <ConfiguracoesView onRefreshAll={() => fetchMarketData(true)} />
@@ -160,6 +225,16 @@ function AppShell() {
           )}
         </main>
       </div>
+
+      <MobileBottomNav
+        active={activeModule}
+        menuOpen={mobileMenuOpen}
+        onSelect={(id) => {
+          setMobileMenuOpen(false);
+          setActiveModule(id);
+        }}
+        onOpenMenu={() => setMobileMenuOpen(true)}
+      />
     </div>
   );
 }
@@ -167,7 +242,9 @@ function AppShell() {
 export default function App() {
   return (
     <AuthProvider>
-      <AppShell />
+      <FintechUiProvider>
+        <AppShell />
+      </FintechUiProvider>
     </AuthProvider>
   );
 }

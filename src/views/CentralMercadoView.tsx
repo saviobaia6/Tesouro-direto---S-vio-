@@ -141,7 +141,7 @@ const QUICK_CHAT_QUESTIONS = [
 function FreshnessBadge({ freshness }: { freshness: DataFreshnessType }) {
   const styles: Record<DataFreshnessType, string> = {
     "DADO EM TEMPO REAL": "border-[#22C55E]/50 bg-[#22C55E]/15 text-[#4ADE80]",
-    "DADO INTRADIÁRIO": "border-[#D6A84B]/50 bg-[#D6A84B]/15 text-[#F0D48A]",
+    "DADO INTRADIÁRIO": "border-[#10B981]/50 bg-[#10B981]/15 text-[#F59E0B]",
     "DADO DIÁRIO": "border-[#38BDF8]/50 bg-[#38BDF8]/15 text-[#7DD3FC]",
     "DADO COM DEFASAGEM": "border-[#F59E0B]/50 bg-[#F59E0B]/15 text-[#FBBF24]",
     "DADO HISTÓRICO": "border-[#94A3B8]/50 bg-[#94A3B8]/15 text-[#CBD5E1]",
@@ -339,7 +339,7 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
   const loadCompare = useCallback(async () => {
     setCmpLoading(true);
     try {
-      const res = await fetch("/api/market-hub/compare", {
+      const res = await authFetch("/api/market-hub/compare", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -356,12 +356,12 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
     } finally {
       setCmpLoading(false);
     }
-  }, [cmpAmount, cmpMonthly, cmpDays]);
+  }, [cmpAmount, cmpMonthly, cmpDays, authFetch]);
 
   const loadAlerts = useCallback(async () => {
     setAlertsLoading(true);
     try {
-      const res = await fetch("/api/market-hub/alerts");
+      const res = await authFetch("/api/market-hub/alerts");
       if (res.ok) {
         const json = await res.json();
         setAlertRules(json.rules ?? []);
@@ -370,7 +370,7 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
     } finally {
       setAlertsLoading(false);
     }
-  }, []);
+  }, [authFetch]);
 
   useEffect(() => {
     void loadChartsData();
@@ -400,7 +400,7 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
     setAiNewsLoading(true);
     setAiNewsError(null);
     try {
-      const res = await fetch("/api/market-hub/ai/news-analysis", {
+      const res = await authFetch("/api/market-hub/ai/news-analysis", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -425,7 +425,7 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
     setBulletinLoading(true);
     setBulletinError(null);
     try {
-      const res = await fetch("/api/market-hub/ai/daily-bulletin", {
+      const res = await authFetch("/api/market-hub/ai/daily-bulletin", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
       });
@@ -451,7 +451,7 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
     if (!questionText) setChatInput("");
     setChatLoading(true);
     try {
-      const res = await fetch("/api/market-hub/ai/chat", {
+      const res = await authFetch("/api/market-hub/ai/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -543,7 +543,7 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
             name: "Patrimônio Bruto Estimado (R$)",
             x: filteredMonthly.map((m) => m.month),
             y: filteredMonthly.map((m) => m.estimatedGross),
-            line: { color: "#D6A84B", width: 2.5 },
+            line: { color: "#10B981", width: 2.5 },
           },
           {
             type: "scatter",
@@ -585,7 +585,7 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
             name: "Carteira (% ano)",
             x: portfolioData.annualHistory.map((a) => a.year),
             y: portfolioData.annualHistory.map((a) => a.portfolioReturnPct),
-            marker: { color: "#D6A84B" },
+            marker: { color: "#10B981" },
           },
           {
             type: "bar",
@@ -616,7 +616,7 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
       yBench.push(Number((bIdx - 100).toFixed(2)));
     }
     return [
-      { type: "scatter", mode: "lines+markers", name: "Minha Carteira (% acum.)", x, y: yPort, line: { color: "#D6A84B", width: 2.5 } },
+      { type: "scatter", mode: "lines+markers", name: "Minha Carteira (% acum.)", x, y: yPort, line: { color: "#10B981", width: 2.5 } },
       { type: "scatter", mode: "lines", name: `${label} (% acum.)`, x, y: yBench, line: { color, width: 2, dash: "dash" } },
     ];
   };
@@ -633,7 +633,7 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
             hole: 0.52,
             labels: portfolioData.distribution.map((d) => d.category),
             values: portfolioData.distribution.map((d) => d.invested),
-            marker: { colors: ["#D6A84B", "#38BDF8", "#22C55E", "#A855F7", "#F59E0B", "#94A3B8"] },
+            marker: { colors: ["#10B981", "#38BDF8", "#22C55E", "#A855F7", "#F59E0B", "#94A3B8"] },
             textinfo: "label+percent",
             textfont: { color: "#F1F5F9", size: 12 },
           },
@@ -648,7 +648,7 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
       name: s.label,
       x: s.points.map((p) => p.dataBase),
       y: s.points.map((p) => p.taxaCompraManha ?? 0),
-      line: { color: ["#D6A84B", "#38BDF8", "#22C55E"][idx % 3], width: 2 },
+      line: { color: ["#10B981", "#38BDF8", "#22C55E"][idx % 3], width: 2 },
     }));
 
   const chart9PurchaseRates: Data[] = tesouroSeries
@@ -659,7 +659,7 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
       name: `${s.label} — PU Venda (R$)`,
       x: s.points.map((p) => p.dataBase),
       y: s.points.map((p) => p.puVendaManha ?? p.puCompraManha ?? 0),
-      line: { color: ["#F0D48A", "#7DD3FC", "#4ADE80"][idx % 3], width: 2 },
+      line: { color: ["#F59E0B", "#7DD3FC", "#4ADE80"][idx % 3], width: 2 },
     }));
 
   const chart10Projection: Data[] =
@@ -712,7 +712,7 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
             name: "Valor Bruto Estimado (R$)",
             x: portfolioData.grossVsNetByAsset.map((a) => a.name),
             y: portfolioData.grossVsNetByAsset.map((a) => a.estimatedGross),
-            marker: { color: "#D6A84B" },
+            marker: { color: "#10B981" },
           },
           {
             type: "bar",
@@ -727,7 +727,7 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
   // Gráfico interativo de comparação multi-seleção (>= 2 investimentos selecionados)
   const multiCompareChartData: Data[] = useMemo(() => {
     const traces: Data[] = [];
-    const palette = ["#D6A84B", "#38BDF8", "#22C55E", "#F59E0B", "#A855F7"];
+    const palette = ["#10B981", "#38BDF8", "#22C55E", "#F59E0B", "#A855F7"];
     let cIdx = 0;
 
     for (const key of selectedCompareItems) {
@@ -808,7 +808,7 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
             name: "Valor Bruto Final (R$)",
             x: cmpResults.map((r) => r.nome),
             y: cmpResults.map((r) => r.valorBrutoFinal),
-            marker: { color: "#D6A84B" },
+            marker: { color: "#10B981" },
           },
         ]
       : [];
@@ -816,9 +816,9 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
   return (
     <div className="space-y-6">
       {/* Cabeçalho da Central de Inteligência */}
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#1E2E4A] pb-5">
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#334155] pb-5">
         <div>
-          <div className="flex items-center gap-2 text-xs font-semibold tracking-wider text-[#D6A84B] uppercase">
+          <div className="flex items-center gap-2 text-xs font-semibold tracking-wider text-[#10B981] uppercase">
             <Compass className="h-4 w-4" />
             SAVIO INVESTIMENTOS · Central de Inteligência
           </div>
@@ -856,8 +856,8 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
               onClick={() => setActiveTab(tab.id)}
               className={`inline-flex min-h-[44px] items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-semibold transition-colors ${
                 active
-                  ? "border-[#D6A84B] bg-[#14243D] text-[#F0D48A]"
-                  : "border-[#1E2E4A] bg-[#111C31] text-[#CBD5E1] hover:border-[#D6A84B]/50 hover:text-white"
+                  ? "border-[#10B981] bg-[#1E293B] text-[#F59E0B]"
+                  : "border-[#334155] bg-[#1E293B] text-[#CBD5E1] hover:border-[#10B981]/50 hover:text-white"
               }`}
             >
               <Icon className="h-4 w-4 shrink-0" />
@@ -870,7 +870,7 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
       {/* ── ABA 1: DASHBOARD DE 12 GRÁFICOS ── */}
       {activeTab === "graficos" && (
         <div className="space-y-6">
-          <div className="rounded-xl border border-[#1E2E4A] bg-[#111C31] p-4 space-y-4">
+          <div className="rounded-xl border border-[#334155] bg-[#1E293B] p-4 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-sm font-semibold text-white">
@@ -884,7 +884,7 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
                 type="button"
                 onClick={() => void loadChartsData()}
                 disabled={chartsLoading}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3.5 py-2 text-xs font-semibold text-[#F0D48A] hover:border-[#D6A84B] disabled:opacity-60"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[#334155] bg-[#0B1120] px-3.5 py-2 text-xs font-semibold text-[#F59E0B] hover:border-[#10B981] disabled:opacity-60"
               >
                 <RefreshCw className={`h-4 w-4 ${chartsLoading ? "animate-spin" : ""}`} />
                 Atualizar Séries
@@ -900,8 +900,8 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
                     onClick={() => setTimeframe(opt)}
                     className={`min-h-[40px] rounded-lg border px-3 py-1.5 text-xs font-semibold ${
                       timeframe === opt
-                        ? "border-[#D6A84B] bg-[#14243D] text-[#F0D48A]"
-                        : "border-[#1E2E4A] bg-[#0A111F] text-[#CBD5E1]"
+                        ? "border-[#10B981] bg-[#1E293B] text-[#F59E0B]"
+                        : "border-[#334155] bg-[#0B1120] text-[#CBD5E1]"
                     }`}
                   >
                     {opt}
@@ -916,7 +916,7 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
                     aria-label="Data inicial"
                     value={customStart}
                     onChange={(e) => setCustomStart(e.target.value)}
-                    className="rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-2.5 py-2 font-mono text-xs text-white"
+                    className="rounded-lg border border-[#334155] bg-[#0B1120] px-2.5 py-2 font-mono text-xs text-white"
                   />
                   <span className="text-xs text-[#94A3B8]">até</span>
                   <input
@@ -924,7 +924,7 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
                     aria-label="Data final"
                     value={customEnd}
                     onChange={(e) => setCustomEnd(e.target.value)}
-                    className="rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-2.5 py-2 font-mono text-xs text-white"
+                    className="rounded-lg border border-[#334155] bg-[#0B1120] px-2.5 py-2 font-mono text-xs text-white"
                   />
                 </div>
               )}
@@ -945,7 +945,7 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
                       className={`min-h-[38px] rounded-lg border px-3 py-1.5 text-xs font-semibold ${
                         selected
                           ? "border-[#22C55E] bg-[#22C55E]/15 text-[#4ADE80]"
-                          : "border-[#1E2E4A] bg-[#0A111F] text-[#94A3B8]"
+                          : "border-[#334155] bg-[#0B1120] text-[#94A3B8]"
                       }`}
                     >
                       {item}
@@ -959,14 +959,14 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
               title="Comparativo Direto de Taxas Selecionadas (% a.a.)"
               subtitle={`Comparação entre ${selectedCompareItems.join(" × ")}`}
               data={multiCompareChartData}
-              layout={{ barmode: "group", yaxis: { title: { text: "Taxa (% a.a.)" }, gridcolor: "#1E2E4A" } }}
+              layout={{ barmode: "group", yaxis: { title: { text: "Taxa (% a.a.)" }, gridcolor: "#334155" } }}
               source="Banco Central SGS + Tesouro Transparente + Minha Carteira"
               height={280}
             />
           </div>
 
           {!authenticated && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#D6A84B]/40 bg-[#14243D]/70 p-4 text-xs text-[#F1F5F9]">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#10B981]/40 bg-[#1E293B]/70 p-4 text-xs text-[#F1F5F9]">
               <div>
                 <strong>Gráficos pessoais da carteira (1 a 7 e 10 a 12):</strong> Entre na sua conta para visualizar sua evolução patrimonial, mensal, anual e comparação contra CDI/Selic/IPCA com seus lotes reais.
               </div>
@@ -974,7 +974,7 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
                 <button
                   type="button"
                   onClick={() => onNavigate("carteira")}
-                  className="min-h-[44px] rounded-lg bg-[#D6A84B] px-4 py-2 text-xs font-bold text-[#0A111F] hover:bg-[#F0D48A]"
+                  className="min-h-[44px] rounded-lg bg-[#10B981] px-4 py-2 text-xs font-bold text-[#0B1120] hover:bg-[#F59E0B]"
                 >
                   Acessar Minha Carteira
                 </button>
@@ -988,7 +988,7 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
               title="1. Evolução Patrimonial"
               subtitle="Patrimônio bruto estimado vs capital aplicado (R$)"
               data={chart1Patrimonial}
-              layout={{ yaxis: { title: { text: "Valor (R$)" }, gridcolor: "#1E2E4A" } }}
+              layout={{ yaxis: { title: { text: "Valor (R$)" }, gridcolor: "#334155" } }}
               source="Minha Carteira SQLite + BCB SGS"
               emptyMessage="Cadastre ativos na Minha Carteira (autenticado) para visualizar sua evolução patrimonial real."
             />
@@ -997,7 +997,7 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
               title="2. Rentabilidade Mensal"
               subtitle="Retorno percentual mensal da carteira vs CDI"
               data={chart2MonthlyReturn}
-              layout={{ barmode: "group", yaxis: { title: { text: "Rentabilidade (% mês)" }, gridcolor: "#1E2E4A" } }}
+              layout={{ barmode: "group", yaxis: { title: { text: "Rentabilidade (% mês)" }, gridcolor: "#334155" } }}
               source="Minha Carteira SQLite + BCB SGS"
               emptyMessage="Disponível após cadastrar ativos em Minha Carteira."
             />
@@ -1006,7 +1006,7 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
               title="3. Rentabilidade Anual"
               subtitle="Retorno acumulado por ano-calendário vs CDI"
               data={chart3AnnualReturn}
-              layout={{ barmode: "group", yaxis: { title: { text: "Rentabilidade (% ano)" }, gridcolor: "#1E2E4A" } }}
+              layout={{ barmode: "group", yaxis: { title: { text: "Rentabilidade (% ano)" }, gridcolor: "#334155" } }}
               source="Minha Carteira SQLite + BCB SGS"
               emptyMessage="Disponível após cadastrar ativos em Minha Carteira."
             />
@@ -1015,7 +1015,7 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
               title="4. Comparação CDI versus Carteira"
               subtitle="Rentabilidade acumulada percentual no período"
               data={chart4CdiVsCarteira}
-              layout={{ yaxis: { title: { text: "Acumulado (%)" }, gridcolor: "#1E2E4A" } }}
+              layout={{ yaxis: { title: { text: "Acumulado (%)" }, gridcolor: "#334155" } }}
               source="Minha Carteira SQLite + BCB SGS 12"
               emptyMessage="Disponível após cadastrar ativos em Minha Carteira."
             />
@@ -1024,7 +1024,7 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
               title="5. Comparação Selic versus Carteira"
               subtitle="Rentabilidade acumulada percentual no período"
               data={chart5SelicVsCarteira}
-              layout={{ yaxis: { title: { text: "Acumulado (%)" }, gridcolor: "#1E2E4A" } }}
+              layout={{ yaxis: { title: { text: "Acumulado (%)" }, gridcolor: "#334155" } }}
               source="Minha Carteira SQLite + BCB SGS 432"
               emptyMessage="Disponível após cadastrar ativos em Minha Carteira."
             />
@@ -1033,7 +1033,7 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
               title="6. Comparação IPCA versus Carteira"
               subtitle="Rentabilidade acumulada nominal vs inflação oficial"
               data={chart6IpcaVsCarteira}
-              layout={{ yaxis: { title: { text: "Acumulado (%)" }, gridcolor: "#1E2E4A" } }}
+              layout={{ yaxis: { title: { text: "Acumulado (%)" }, gridcolor: "#334155" } }}
               source="Minha Carteira SQLite + IBGE/BCB SGS 433"
               emptyMessage="Disponível após cadastrar ativos em Minha Carteira."
             />
@@ -1051,7 +1051,7 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
               title="8. Comparação entre Títulos do Tesouro"
               subtitle={`Evolução oficial das taxas de compra (${dateRange.start} a ${dateRange.end})`}
               data={chart8TesouroCompare}
-              layout={{ yaxis: { title: { text: "Taxa (% a.a.)" }, gridcolor: "#1E2E4A" } }}
+              layout={{ yaxis: { title: { text: "Taxa (% a.a.)" }, gridcolor: "#334155" } }}
               source="Tesouro Transparente (CKAN)"
             />
 
@@ -1059,7 +1059,7 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
               title="9. Evolução das Taxas e Preços Unitários (PU)"
               subtitle="Histórico oficial de preços de venda dos títulos públicos"
               data={chart9PurchaseRates}
-              layout={{ yaxis: { title: { text: "PU Venda (R$)" }, gridcolor: "#1E2E4A" } }}
+              layout={{ yaxis: { title: { text: "PU Venda (R$)" }, gridcolor: "#334155" } }}
               source="Tesouro Transparente (CKAN)"
             />
 
@@ -1067,7 +1067,7 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
               title="10. Projeção de Patrimônio Futuro"
               subtitle="Horizonte de 36 meses pela taxa média ponderada da carteira"
               data={chart10Projection}
-              layout={{ yaxis: { title: { text: "Patrimônio Projetado (R$)" }, gridcolor: "#1E2E4A" } }}
+              layout={{ yaxis: { title: { text: "Patrimônio Projetado (R$)" }, gridcolor: "#334155" } }}
               source="Motor SAVIO CDI + BCB SGS"
               emptyMessage="Disponível após cadastrar ativos em Minha Carteira."
             />
@@ -1076,7 +1076,7 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
               title="11. Histórico de Aportes e Resgates"
               subtitle="Fluxo financeiro registrado por data de movimentação"
               data={chart11Transactions}
-              layout={{ barmode: "relative", yaxis: { title: { text: "Movimentação (R$)" }, gridcolor: "#1E2E4A" } }}
+              layout={{ barmode: "relative", yaxis: { title: { text: "Movimentação (R$)" }, gridcolor: "#334155" } }}
               source="Minha Carteira SQLite (Movimentações)"
               emptyMessage="Nenhum aporte ou resgate autenticado registrado até o momento."
             />
@@ -1085,7 +1085,7 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
               title="12. Comparação entre Rentabilidade Bruta e Líquida"
               subtitle="Impacto estimado de IOF, IR regressivo e custódia B3 por ativo"
               data={chart12GrossVsNet}
-              layout={{ barmode: "group", yaxis: { title: { text: "Valor (R$)" }, gridcolor: "#1E2E4A" } }}
+              layout={{ barmode: "group", yaxis: { title: { text: "Valor (R$)" }, gridcolor: "#334155" } }}
               source="Motor Tributário SAVIO CDI (Decimal.js)"
               emptyMessage="Disponível após cadastrar ativos em Minha Carteira."
             />
@@ -1097,10 +1097,10 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
       {activeTab === "noticias" && (
         <div className="space-y-6">
           {/* Painel do Leitor Inteligente (IA) */}
-          <div className="rounded-xl border border-[#D6A84B]/50 bg-[#111C31] p-5 space-y-4">
+          <div className="rounded-xl border border-[#10B981]/50 bg-[#1E293B] p-5 space-y-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h2 className="flex items-center gap-2 font-['Plus_Jakarta_Sans'] text-base font-bold text-[#F0D48A]">
+                <h2 className="flex items-center gap-2 font-['Plus_Jakarta_Sans'] text-base font-bold text-[#F59E0B]">
                   <Sparkles className="h-5 w-5" />
                   Leitor Inteligente de Notícias e Impactos na Carteira
                 </h2>
@@ -1112,7 +1112,7 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
                 type="button"
                 onClick={() => void handleAnalyzeNewsAi()}
                 disabled={aiNewsLoading}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#D6A84B] px-4 py-2 text-xs font-bold text-[#0A111F] hover:bg-[#F0D48A] disabled:opacity-60"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#10B981] px-4 py-2 text-xs font-bold text-[#0B1120] hover:bg-[#F59E0B] disabled:opacity-60"
               >
                 <Sparkles className="h-4 w-4" />
                 {aiNewsLoading ? "Analisando..." : "Analisar Panorama de Notícias com IA"}
@@ -1125,7 +1125,7 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
                 value={aiFocusQuestion}
                 onChange={(e) => setAiFocusQuestion(e.target.value)}
                 placeholder="Foco opcional (ex.: impacto de possível corte da Selic nos meus títulos IPCA+)"
-                className="flex-1 min-w-[260px] rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2.5 text-xs text-white placeholder-[#94A3B8]"
+                className="flex-1 min-w-[260px] rounded-lg border border-[#334155] bg-[#0B1120] px-3 py-2.5 text-xs text-white placeholder-[#94A3B8]"
               />
             </div>
 
@@ -1136,9 +1136,9 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
             )}
 
             {aiNewsResult && (
-              <div className="space-y-4 border-t border-[#1E2E4A] pt-4">
+              <div className="space-y-4 border-t border-[#334155] pt-4">
                 <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-                  <div className="rounded-lg border border-[#22C55E]/30 bg-[#0A111F] p-4">
+                  <div className="rounded-lg border border-[#22C55E]/30 bg-[#0B1120] p-4">
                     <h3 className="text-xs font-bold text-[#4ADE80] uppercase">1. Fatos Publicados</h3>
                     <ul className="mt-2 space-y-1.5 text-xs text-[#CBD5E1] list-disc pl-4">
                       {aiNewsResult.facts.map((f, i) => (
@@ -1147,7 +1147,7 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
                     </ul>
                   </div>
 
-                  <div className="rounded-lg border border-[#38BDF8]/30 bg-[#0A111F] p-4">
+                  <div className="rounded-lg border border-[#38BDF8]/30 bg-[#0B1120] p-4">
                     <h3 className="text-xs font-bold text-[#7DD3FC] uppercase">2. Interpretações Técnicas</h3>
                     <ul className="mt-2 space-y-1.5 text-xs text-[#CBD5E1] list-disc pl-4">
                       {aiNewsResult.interpretations.map((it, i) => (
@@ -1156,8 +1156,8 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
                     </ul>
                   </div>
 
-                  <div className="rounded-lg border border-[#D6A84B]/40 bg-[#0A111F] p-4">
-                    <h3 className="text-xs font-bold text-[#F0D48A] uppercase">3. Cenários Hipotéticos</h3>
+                  <div className="rounded-lg border border-[#10B981]/40 bg-[#0B1120] p-4">
+                    <h3 className="text-xs font-bold text-[#F59E0B] uppercase">3. Cenários Hipotéticos</h3>
                     <ul className="mt-2 space-y-1.5 text-xs text-[#CBD5E1] list-disc pl-4">
                       {aiNewsResult.hypotheticalScenarios.map((sc, i) => (
                         <li key={i}>{sc}</li>
@@ -1167,16 +1167,16 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
                 </div>
 
                 {aiNewsResult.portfolioImpacts.length > 0 && (
-                  <div className="rounded-lg border border-[#1E2E4A] bg-[#0A111F] p-4">
+                  <div className="rounded-lg border border-[#334155] bg-[#0B1120] p-4">
                     <h3 className="text-xs font-bold text-white uppercase">
                       Impactos Potenciais por Modalidade e Carteira
                     </h3>
                     <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
                       {aiNewsResult.portfolioImpacts.map((imp, idx) => (
-                        <div key={idx} className="rounded-lg border border-[#1E2E4A] bg-[#111C31] p-3">
+                        <div key={idx} className="rounded-lg border border-[#334155] bg-[#1E293B] p-3">
                           <div className="flex items-center justify-between gap-2">
                             <span className="text-xs font-bold text-white">{imp.modality}</span>
-                            <span className="rounded bg-[#14243D] px-2 py-0.5 text-xs font-semibold text-[#F0D48A]">
+                            <span className="rounded bg-[#1E293B] px-2 py-0.5 text-xs font-semibold text-[#F59E0B]">
                               {imp.effect}
                             </span>
                           </div>
@@ -1191,13 +1191,13 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
           </div>
 
           {/* Filtros e Feed de Notícias */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#1E2E4A] bg-[#111C31] p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#334155] bg-[#1E293B] p-4">
             <div className="flex flex-wrap items-center gap-2">
               <select
                 aria-label="Filtrar por tópico"
                 value={topicFilter}
                 onChange={(e) => setTopicFilter(e.target.value)}
-                className="min-h-[44px] rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 text-xs text-white"
+                className="min-h-[44px] rounded-lg border border-[#334155] bg-[#0B1120] px-3 py-2 text-xs text-white"
               >
                 <option value="Todos">Todos os 11 temas</option>
                 {ALL_TOPICS.map((t) => (
@@ -1211,7 +1211,7 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
                 aria-label="Filtrar por fonte"
                 value={sourceFilter}
                 onChange={(e) => setSourceFilter(e.target.value)}
-                className="min-h-[44px] rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 text-xs text-white"
+                className="min-h-[44px] rounded-lg border border-[#334155] bg-[#0B1120] px-3 py-2 text-xs text-white"
               >
                 <option value="Todas">Todas as fontes</option>
                 {Array.from(new Set(news.map((n) => n.source))).map((s) => (
@@ -1226,7 +1226,7 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
               type="button"
               onClick={() => void loadNews(true)}
               disabled={newsLoading}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3.5 py-2 text-xs font-semibold text-[#F0D48A] hover:border-[#D6A84B]"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[#334155] bg-[#0B1120] px-3.5 py-2 text-xs font-semibold text-[#F59E0B] hover:border-[#10B981]"
             >
               <RefreshCw className={`h-4 w-4 ${newsLoading ? "animate-spin" : ""}`} />
               Atualizar Feeds RSS
@@ -1238,7 +1238,7 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
               {newsSources.map((s) => (
                 <div
                   key={s.id}
-                  className="rounded-lg border border-[#1E2E4A] bg-[#111C31] px-3 py-1.5 text-[#CBD5E1]"
+                  className="rounded-lg border border-[#334155] bg-[#1E293B] px-3 py-1.5 text-[#CBD5E1]"
                 >
                   <span className="font-semibold text-white">{s.name}:</span> {s.status} ({s.count})
                 </div>
@@ -1250,11 +1250,11 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
             {filteredNews.map((item) => (
               <article
                 key={item.id}
-                className="flex flex-col justify-between rounded-xl border border-[#1E2E4A] bg-[#111C31] p-5 space-y-3"
+                className="flex flex-col justify-between rounded-xl border border-[#334155] bg-[#1E293B] p-5 space-y-3"
               >
                 <div className="space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-[#F0D48A]">{item.source}</span>
+                    <span className="text-xs font-bold text-[#F59E0B]">{item.source}</span>
                     <FreshnessBadge freshness={item.freshness} />
                   </div>
                   <h3 className="text-sm font-bold text-white leading-snug">{item.title}</h3>
@@ -1263,7 +1263,7 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
                     {item.topics.map((t) => (
                       <span
                         key={t}
-                        className="rounded bg-[#0A111F] border border-[#1E2E4A] px-2 py-0.5 text-xs text-[#94A3B8]"
+                        className="rounded bg-[#0B1120] border border-[#334155] px-2 py-0.5 text-xs text-[#94A3B8]"
                       >
                         {t}
                       </span>
@@ -1271,7 +1271,7 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
                   </div>
                 </div>
 
-                <div className="border-t border-[#1E2E4A] pt-3 space-y-2 text-xs text-[#94A3B8]">
+                <div className="border-t border-[#334155] pt-3 space-y-2 text-xs text-[#94A3B8]">
                   <div className="grid grid-cols-2 gap-1 tabular-nums">
                     <span>Publicação: {fmtDate(item.publishedAt.slice(0, 10))}</span>
                     <span>Consulta: {new Date(item.fetchedAt).toLocaleTimeString("pt-BR")}</span>
@@ -1283,7 +1283,7 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
                       href={item.originalUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-1.5 text-xs font-semibold text-[#7DD3FC] hover:border-[#38BDF8]"
+                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[#334155] bg-[#0B1120] px-3 py-1.5 text-xs font-semibold text-[#7DD3FC] hover:border-[#38BDF8]"
                     >
                       Ler integral na fonte
                       <ExternalLink className="h-3.5 w-3.5" />
@@ -1291,7 +1291,7 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
                     <button
                       type="button"
                       onClick={() => void handleAnalyzeNewsAi(item.id)}
-                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-[#14243D] px-3 py-1.5 text-xs font-semibold text-[#F0D48A] hover:bg-[#1B3152]"
+                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-[#1E293B] px-3 py-1.5 text-xs font-semibold text-[#F59E0B] hover:bg-[#1B3152]"
                     >
                       <Sparkles className="h-3.5 w-3.5" />
                       Analisar impacto (IA)
@@ -1307,7 +1307,7 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
       {/* ── ABA 3: PUBLICAÇÕES, REVISTAS DIGITAIS, RELATÓRIOS & ANÁLISES ── */}
       {activeTab === "publicacoes" && (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#1E2E4A] bg-[#111C31] p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#334155] bg-[#1E293B] p-4">
             <div className="flex flex-wrap gap-2">
               {["Todas", "Publicações", "Revistas digitais", "Relatórios", "Análises de mercado"].map((cat) => (
                 <button
@@ -1316,8 +1316,8 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
                   onClick={() => setPubCategoryFilter(cat)}
                   className={`min-h-[40px] rounded-lg border px-3 py-1.5 text-xs font-semibold ${
                     pubCategoryFilter === cat
-                      ? "border-[#D6A84B] bg-[#14243D] text-[#F0D48A]"
-                      : "border-[#1E2E4A] bg-[#0A111F] text-[#CBD5E1]"
+                      ? "border-[#10B981] bg-[#1E293B] text-[#F59E0B]"
+                      : "border-[#334155] bg-[#0B1120] text-[#CBD5E1]"
                   }`}
                 >
                   {cat}
@@ -1328,7 +1328,7 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
               type="button"
               onClick={() => void loadPublications(true)}
               disabled={pubsLoading}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3.5 py-2 text-xs font-semibold text-[#F0D48A]"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[#334155] bg-[#0B1120] px-3.5 py-2 text-xs font-semibold text-[#F59E0B]"
             >
               <RefreshCw className={`h-4 w-4 ${pubsLoading ? "animate-spin" : ""}`} />
               Atualizar Acervo
@@ -1339,11 +1339,11 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
             {filteredPubs.map((pub) => (
               <div
                 key={pub.id}
-                className="flex flex-col justify-between rounded-xl border border-[#1E2E4A] bg-[#111C31] p-5 space-y-3"
+                className="flex flex-col justify-between rounded-xl border border-[#334155] bg-[#1E293B] p-5 space-y-3"
               >
                 <div className="space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="rounded bg-[#14243D] px-2 py-0.5 text-xs font-semibold text-[#F0D48A]">
+                    <span className="rounded bg-[#1E293B] px-2 py-0.5 text-xs font-semibold text-[#F59E0B]">
                       {pub.category}
                     </span>
                     <FreshnessBadge freshness={pub.freshness} />
@@ -1353,7 +1353,7 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
                   <p className="text-xs leading-relaxed text-[#CBD5E1]">{pub.summary}</p>
                 </div>
 
-                <div className="border-t border-[#1E2E4A] pt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[#94A3B8]">
+                <div className="border-t border-[#334155] pt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[#94A3B8]">
                   <span className="tabular-nums">
                     Atualização: {fmtDate(pub.publishedAt.slice(0, 10))} · {pub.updateFrequency}
                   </span>
@@ -1361,7 +1361,7 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
                     href={pub.originalUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-1.5 text-xs font-semibold text-[#7DD3FC] hover:border-[#38BDF8]"
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[#334155] bg-[#0B1120] px-3 py-1.5 text-xs font-semibold text-[#7DD3FC] hover:border-[#38BDF8]"
                   >
                     Abrir documento original
                     <ExternalLink className="h-3.5 w-3.5" />
@@ -1382,7 +1382,7 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
               type="button"
               onClick={() => void loadIndicators(true)}
               disabled={indicatorsLoading}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[#1E2E4A] bg-[#111C31] px-3.5 py-2 text-xs font-semibold text-[#F0D48A]"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[#334155] bg-[#1E293B] px-3.5 py-2 text-xs font-semibold text-[#F59E0B]"
             >
               <RefreshCw className={`h-4 w-4 ${indicatorsLoading ? "animate-spin" : ""}`} />
               Atualizar Indicadores
@@ -1391,7 +1391,7 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
             {indicators.map((ind) => (
-              <div key={ind.id} className="rounded-xl border border-[#1E2E4A] bg-[#111C31] p-4 space-y-2">
+              <div key={ind.id} className="rounded-xl border border-[#334155] bg-[#1E293B] p-4 space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-semibold text-[#CBD5E1]">{ind.name}</span>
                   <FreshnessBadge freshness={ind.freshness} />
@@ -1417,14 +1417,14 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
             ))}
           </div>
 
-          <div className="rounded-xl border border-[#1E2E4A] bg-[#111C31] overflow-hidden">
-            <div className="border-b border-[#1E2E4A] px-5 py-3">
+          <div className="rounded-xl border border-[#334155] bg-[#1E293B] overflow-hidden">
+            <div className="border-b border-[#334155] px-5 py-3">
               <h3 className="text-sm font-bold text-white">Calendário Econômico Institucional</h3>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-[#1E2E4A] bg-[#0D1628] text-xs font-semibold text-[#94A3B8] uppercase">
+                  <tr className="border-b border-[#334155] bg-[#0B1120] text-xs font-semibold text-[#94A3B8] uppercase">
                     <th className="px-4 py-3">Data</th>
                     <th className="px-4 py-3">Evento</th>
                     <th className="px-4 py-3">Instituição</th>
@@ -1433,13 +1433,13 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
                     <th className="px-4 py-3">Link</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#1E2E4A]/60">
+                <tbody className="divide-y divide-[#334155]/60">
                   {calendar.map((ev) => (
-                    <tr key={ev.id} className="hover:bg-[#17243E]/60">
+                    <tr key={ev.id} className="hover:bg-[#0B1120]/60">
                       <td className="px-4 py-3 font-mono tabular-nums text-[#CBD5E1]">{fmtDate(ev.date)}</td>
                       <td className="px-4 py-3 font-medium text-white">{ev.event}</td>
                       <td className="px-4 py-3 text-[#94A3B8]">{ev.institution}</td>
-                      <td className="px-4 py-3 text-[#F0D48A] font-semibold">{ev.impact}</td>
+                      <td className="px-4 py-3 text-[#F59E0B] font-semibold">{ev.impact}</td>
                       <td className="px-4 py-3 text-[#CBD5E1]">{ev.status}</td>
                       <td className="px-4 py-3">
                         <a
@@ -1463,7 +1463,7 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
       {/* ── ABA 5: COMPARADOR DE MERCADO ── */}
       {activeTab === "comparador" && (
         <div className="space-y-6">
-          <div className="rounded-xl border border-[#1E2E4A] bg-[#111C31] p-5 space-y-4">
+          <div className="rounded-xl border border-[#334155] bg-[#1E293B] p-5 space-y-4">
             <h2 className="text-base font-bold text-white">
               Comparador Unificado: Minha Carteira × Tesouro Direto × Indicadores × Alternativas
             </h2>
@@ -1476,7 +1476,7 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
                   step={500}
                   value={cmpAmount}
                   onChange={(e) => setCmpAmount(Number(e.target.value))}
-                  className="w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2.5 font-mono text-xs text-white"
+                  className="w-full rounded-lg border border-[#334155] bg-[#0B1120] px-3 py-2.5 font-mono text-xs text-white"
                 />
               </div>
               <div>
@@ -1487,7 +1487,7 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
                   step={100}
                   value={cmpMonthly}
                   onChange={(e) => setCmpMonthly(Number(e.target.value))}
-                  className="w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2.5 font-mono text-xs text-white"
+                  className="w-full rounded-lg border border-[#334155] bg-[#0B1120] px-3 py-2.5 font-mono text-xs text-white"
                 />
               </div>
               <div>
@@ -1498,7 +1498,7 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
                   max={18250}
                   value={cmpDays}
                   onChange={(e) => setCmpDays(Number(e.target.value))}
-                  className="w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2.5 font-mono text-xs text-white"
+                  className="w-full rounded-lg border border-[#334155] bg-[#0B1120] px-3 py-2.5 font-mono text-xs text-white"
                 />
               </div>
               <div className="flex items-end">
@@ -1506,7 +1506,7 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
                   type="button"
                   onClick={() => void loadCompare()}
                   disabled={cmpLoading}
-                  className="min-h-[44px] w-full rounded-lg bg-[#D6A84B] px-4 py-2 text-xs font-bold text-[#0A111F] hover:bg-[#F0D48A]"
+                  className="min-h-[44px] w-full rounded-lg bg-[#10B981] px-4 py-2 text-xs font-bold text-[#0B1120] hover:bg-[#F59E0B]"
                 >
                   {cmpLoading ? "Comparando..." : "Comparar Oportunidades"}
                 </button>
@@ -1518,15 +1518,15 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
             title="Comparativo de Retorno Bruto e Líquido no Horizonte Escolhido"
             subtitle={`Base ${brl(cmpAmount)} por ${cmpDays} dias (com IR regressivo e custódia B3)`}
             data={cmpChartData}
-            layout={{ barmode: "group", yaxis: { title: { text: "Valor Final (R$)" }, gridcolor: "#1E2E4A" } }}
+            layout={{ barmode: "group", yaxis: { title: { text: "Valor Final (R$)" }, gridcolor: "#334155" } }}
             source="Tesouro Transparente + BCB SGS + Motor Tributário SAVIO CDI"
           />
 
-          <div className="rounded-xl border border-[#1E2E4A] bg-[#111C31] overflow-hidden">
+          <div className="rounded-xl border border-[#334155] bg-[#1E293B] overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-[#1E2E4A] bg-[#0D1628] text-xs font-semibold text-[#94A3B8] uppercase">
+                  <tr className="border-b border-[#334155] bg-[#0B1120] text-xs font-semibold text-[#94A3B8] uppercase">
                     <th className="px-4 py-3">Alternativa / Título</th>
                     <th className="px-4 py-3">Taxa</th>
                     <th className="px-4 py-3 text-right">Líquido Final</th>
@@ -1536,9 +1536,9 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
                     <th className="px-4 py-3">Fonte</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#1E2E4A]/60">
+                <tbody className="divide-y divide-[#334155]/60">
                   {cmpResults.map((row, idx) => (
-                    <tr key={row.id} className="hover:bg-[#17243E]/60">
+                    <tr key={row.id} className="hover:bg-[#0B1120]/60">
                       <td className="px-4 py-3 font-medium text-white">
                         {idx === 0 && (
                           <span className="mr-2 inline-flex items-center gap-1 rounded bg-[#22C55E]/20 px-1.5 py-0.5 text-xs font-bold text-[#4ADE80]">
@@ -1554,7 +1554,7 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
                       <td className="px-4 py-3 text-right font-mono tabular-nums text-white">
                         {signedPct(row.rentabilidadeLiquidaPct)}
                       </td>
-                      <td className="px-4 py-3 text-right font-mono tabular-nums text-[#F0D48A]">
+                      <td className="px-4 py-3 text-right font-mono tabular-nums text-[#F59E0B]">
                         {signedPct(row.rentabilidadeRealPct)}
                       </td>
                       <td className="px-4 py-3 text-[#CBD5E1]">
@@ -1580,7 +1580,7 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
               type="button"
               onClick={() => void loadAlerts()}
               disabled={alertsLoading}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[#1E2E4A] bg-[#111C31] px-3.5 py-2 text-xs font-semibold text-[#F0D48A]"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[#334155] bg-[#1E293B] px-3.5 py-2 text-xs font-semibold text-[#F59E0B]"
             >
               <RefreshCw className={`h-4 w-4 ${alertsLoading ? "animate-spin" : ""}`} />
               Reavaliar Regras Agora
@@ -1589,17 +1589,17 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {triggeredAlerts.length === 0 && (
-              <div className="md:col-span-2 rounded-xl border border-[#1E2E4A] bg-[#111C31] p-6 text-center text-xs text-[#94A3B8]">
+              <div className="md:col-span-2 rounded-xl border border-[#334155] bg-[#1E293B] p-6 text-center text-xs text-[#94A3B8]">
                 Nenhum gatilho disparado no momento pelos critérios monitorados.
               </div>
             )}
             {triggeredAlerts.map((al) => (
               <div
                 key={al.id}
-                className="rounded-xl border border-[#D6A84B]/50 bg-[#111C31] p-4 space-y-2"
+                className="rounded-xl border border-[#10B981]/50 bg-[#1E293B] p-4 space-y-2"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#F0D48A]">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#F59E0B]">
                     <AlertTriangle className="h-4 w-4" />
                     Prioridade: {al.severity}
                   </span>
@@ -1611,7 +1611,7 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
             ))}
           </div>
 
-          <div className="rounded-xl border border-[#1E2E4A] bg-[#111C31] p-5 space-y-4">
+          <div className="rounded-xl border border-[#334155] bg-[#1E293B] p-5 space-y-4">
             <h3 className="text-sm font-bold text-white">Configurar Gatilhos Personalizados</h3>
             {!authenticated ? (
               <p className="text-xs text-[#94A3B8]">
@@ -1626,12 +1626,12 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
                     value={newRuleName}
                     onChange={(e) => setNewRuleName(e.target.value)}
                     placeholder="Nome da regra"
-                    className="rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 text-xs text-white"
+                    className="rounded-lg border border-[#334155] bg-[#0B1120] px-3 py-2 text-xs text-white"
                   />
                   <select
                     value={newRuleType}
                     onChange={(e) => setNewRuleType(e.target.value as SmartAlertRule["rule_type"])}
-                    className="rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 text-xs text-white"
+                    className="rounded-lg border border-[#334155] bg-[#0B1120] px-3 py-2 text-xs text-white"
                   >
                     <option value="TESOURO_PRE_TAXA">Taxa Tesouro Prefixado &gt;= (%)</option>
                     <option value="TESOURO_IPCA_TAXA">Juro Real Tesouro IPCA+ &gt;= (%)</option>
@@ -1646,11 +1646,11 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
                     step={0.1}
                     value={newRuleThreshold}
                     onChange={(e) => setNewRuleThreshold(Number(e.target.value))}
-                    className="rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 font-mono text-xs text-white"
+                    className="rounded-lg border border-[#334155] bg-[#0B1120] px-3 py-2 font-mono text-xs text-white"
                   />
                   <button
                     type="submit"
-                    className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg bg-[#D6A84B] px-4 py-2 text-xs font-bold text-[#0A111F] hover:bg-[#F0D48A]"
+                    className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg bg-[#10B981] px-4 py-2 text-xs font-bold text-[#0B1120] hover:bg-[#F59E0B]"
                   >
                     <Plus className="h-4 w-4" />
                     Criar Alerta
@@ -1660,15 +1660,15 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
                 {alertStatusMsg && <p className="text-xs text-[#4ADE80]">{alertStatusMsg}</p>}
 
                 {alertRules.length > 0 && (
-                  <div className="space-y-2 border-t border-[#1E2E4A] pt-3">
+                  <div className="space-y-2 border-t border-[#334155] pt-3">
                     {alertRules.map((r) => (
                       <div
                         key={r.id}
-                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 text-xs"
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#334155] bg-[#0B1120] px-3 py-2 text-xs"
                       >
                         <div>
                           <span className="font-semibold text-white">{r.name}</span>
-                          <span className="ml-2 font-mono text-[#F0D48A]">
+                          <span className="ml-2 font-mono text-[#F59E0B]">
                             ({r.rule_type} · gatilho: {r.threshold_value})
                           </span>
                         </div>
@@ -1694,9 +1694,9 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
       {/* ── ABA 7: BOLETIM DIÁRIO SAVIO INVESTIMENTOS ── */}
       {activeTab === "boletim" && (
         <div className="space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#1E2E4A] bg-[#111C31] p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#334155] bg-[#1E293B] p-5">
             <div>
-              <h2 className="font-['Plus_Jakarta_Sans'] text-lg font-bold text-[#F0D48A]">
+              <h2 className="font-['Plus_Jakarta_Sans'] text-lg font-bold text-[#F59E0B]">
                 BOLETIM DIÁRIO SAVIO INVESTIMENTOS
               </h2>
               <p className="mt-1 text-xs text-[#94A3B8]">
@@ -1709,9 +1709,9 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
                   <button
                     type="button"
                     onClick={() => downloadJson(`boletim_savio_${bulletin.generatedAt.slice(0, 10)}.json`, bulletin)}
-                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 text-xs font-semibold text-[#CBD5E1]"
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[#334155] bg-[#0B1120] px-3 py-2 text-xs font-semibold text-[#CBD5E1]"
                   >
-                    <Download className="h-4 w-4 text-[#D6A84B]" />
+                    <Download className="h-4 w-4 text-[#10B981]" />
                     Exportar JSON
                   </button>
                   <button
@@ -1734,7 +1734,7 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
                         ]
                       )
                     }
-                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 text-xs font-semibold text-[#CBD5E1]"
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[#334155] bg-[#0B1120] px-3 py-2 text-xs font-semibold text-[#CBD5E1]"
                   >
                     <Download className="h-4 w-4 text-[#22C55E]" />
                     Exportar CSV
@@ -1745,7 +1745,7 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
                 type="button"
                 onClick={() => void handleGenerateBulletin()}
                 disabled={bulletinLoading}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#D6A84B] px-4 py-2 text-xs font-bold text-[#0A111F] hover:bg-[#F0D48A] disabled:opacity-60"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#10B981] px-4 py-2 text-xs font-bold text-[#0B1120] hover:bg-[#F59E0B] disabled:opacity-60"
               >
                 <Sparkles className="h-4 w-4" />
                 {bulletinLoading ? "Gerando Boletim..." : "Gerar Boletim Diário"}
@@ -1760,41 +1760,41 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
           )}
 
           {bulletin && (
-            <div className="rounded-xl border border-[#D6A84B]/40 bg-[#111C31] p-6 space-y-5">
-              <div className="border-b border-[#1E2E4A] pb-3">
+            <div className="rounded-xl border border-[#10B981]/40 bg-[#1E293B] p-6 space-y-5">
+              <div className="border-b border-[#334155] pb-3">
                 <div className="text-base font-bold text-white">{bulletin.title}</div>
-                <div className="mt-1 font-mono text-xs text-[#F0D48A] tabular-nums">
+                <div className="mt-1 font-mono text-xs text-[#F59E0B] tabular-nums">
                   {bulletin.closingReference}
                 </div>
               </div>
 
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <div className="rounded-lg border border-[#1E2E4A] bg-[#0A111F] p-4">
-                  <h3 className="text-xs font-bold text-[#F0D48A] uppercase">1. Resumo do Cenário Econômico</h3>
+                <div className="rounded-lg border border-[#334155] bg-[#0B1120] p-4">
+                  <h3 className="text-xs font-bold text-[#F59E0B] uppercase">1. Resumo do Cenário Econômico</h3>
                   <p className="mt-2 text-xs leading-relaxed text-[#CBD5E1]">{bulletin.sections.cenarioEconomico}</p>
                 </div>
-                <div className="rounded-lg border border-[#1E2E4A] bg-[#0A111F] p-4 space-y-2 text-xs text-[#CBD5E1]">
-                  <h3 className="text-xs font-bold text-[#F0D48A] uppercase">2-4. Selic, CDI e IPCA</h3>
+                <div className="rounded-lg border border-[#334155] bg-[#0B1120] p-4 space-y-2 text-xs text-[#CBD5E1]">
+                  <h3 className="text-xs font-bold text-[#F59E0B] uppercase">2-4. Selic, CDI e IPCA</h3>
                   <p><strong>Selic:</strong> {bulletin.sections.selic}</p>
                   <p><strong>CDI:</strong> {bulletin.sections.cdi}</p>
                   <p><strong>IPCA:</strong> {bulletin.sections.ipca}</p>
                 </div>
-                <div className="rounded-lg border border-[#1E2E4A] bg-[#0A111F] p-4">
-                  <h3 className="text-xs font-bold text-[#F0D48A] uppercase">5. Taxas dos Títulos Públicos</h3>
+                <div className="rounded-lg border border-[#334155] bg-[#0B1120] p-4">
+                  <h3 className="text-xs font-bold text-[#F59E0B] uppercase">5. Taxas dos Títulos Públicos</h3>
                   <p className="mt-2 text-xs leading-relaxed text-[#CBD5E1]">{bulletin.sections.taxasTitulosPublicos}</p>
                 </div>
-                <div className="rounded-lg border border-[#1E2E4A] bg-[#0A111F] p-4">
-                  <h3 className="text-xs font-bold text-[#F0D48A] uppercase">8. Impactos na Carteira</h3>
+                <div className="rounded-lg border border-[#334155] bg-[#0B1120] p-4">
+                  <h3 className="text-xs font-bold text-[#F59E0B] uppercase">8. Impactos na Carteira</h3>
                   <p className="mt-2 text-xs leading-relaxed text-[#CBD5E1]">{bulletin.sections.impactosCarteira}</p>
                 </div>
-                <div className="rounded-lg border border-[#1E2E4A] bg-[#0A111F] p-4">
+                <div className="rounded-lg border border-[#334155] bg-[#0B1120] p-4">
                   <h3 className="text-xs font-bold text-[#7DD3FC] uppercase">6-7. Notícias e Publicações Recentes</h3>
                   <ul className="mt-2 space-y-1 text-xs text-[#CBD5E1] list-disc pl-4">
                     {bulletin.sections.noticiasRelevantes.map((n, i) => <li key={`n-${i}`}>{n}</li>)}
                     {bulletin.sections.publicacoesRecentes.map((p, i) => <li key={`p-${i}`}>{p}</li>)}
                   </ul>
                 </div>
-                <div className="rounded-lg border border-[#1E2E4A] bg-[#0A111F] p-4">
+                <div className="rounded-lg border border-[#334155] bg-[#0B1120] p-4">
                   <h3 className="text-xs font-bold text-[#4ADE80] uppercase">9-10. Oportunidades e Pontos de Atenção</h3>
                   <ul className="mt-2 space-y-1 text-xs text-[#CBD5E1] list-disc pl-4">
                     {bulletin.sections.oportunidadesIdentificadas.map((o, i) => <li key={`o-${i}`}>{o}</li>)}
@@ -1809,9 +1809,9 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
 
       {/* ── ABA 8: CHAT SAVIO ── */}
       {activeTab === "chat" && (
-        <div className="rounded-xl border border-[#1E2E4A] bg-[#111C31] p-5 space-y-4">
-          <div className="border-b border-[#1E2E4A] pb-3">
-            <h2 className="flex items-center gap-2 font-['Plus_Jakarta_Sans'] text-base font-bold text-[#F0D48A]">
+        <div className="rounded-xl border border-[#334155] bg-[#1E293B] p-5 space-y-4">
+          <div className="border-b border-[#334155] pb-3">
+            <h2 className="flex items-center gap-2 font-['Plus_Jakarta_Sans'] text-base font-bold text-[#F59E0B]">
               <MessageSquare className="h-5 w-5" />
               CHAT SAVIO — Consultoria Contextual Baseada em Fontes Oficiais
             </h2>
@@ -1827,15 +1827,15 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
                 type="button"
                 onClick={() => void handleSendChat(q)}
                 disabled={chatLoading}
-                className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-1.5 text-xs text-[#CBD5E1] hover:border-[#D6A84B] hover:text-white"
+                className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-[#334155] bg-[#0B1120] px-3 py-1.5 text-xs text-[#CBD5E1] hover:border-[#10B981] hover:text-white"
               >
-                <ArrowUpRight className="h-3.5 w-3.5 text-[#D6A84B]" />
+                <ArrowUpRight className="h-3.5 w-3.5 text-[#10B981]" />
                 {q}
               </button>
             ))}
           </div>
 
-          <div className="max-h-[420px] min-h-[220px] overflow-y-auto space-y-3 rounded-lg border border-[#1E2E4A] bg-[#0A111F] p-4">
+          <div className="max-h-[420px] min-h-[220px] overflow-y-auto space-y-3 rounded-lg border border-[#334155] bg-[#0B1120] p-4">
             {chatMessages.length === 0 && (
               <p className="text-xs text-[#94A3B8]">
                 Selecione uma pergunta sugerida acima ou escreva sua dúvida abaixo para iniciar a conversa com o CHAT SAVIO.
@@ -1846,16 +1846,16 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
                 key={i}
                 className={`rounded-lg p-3 text-xs leading-relaxed ${
                   msg.role === "user"
-                    ? "ml-auto max-w-[85%] bg-[#14243D] border border-[#D6A84B]/40 text-white"
-                    : "mr-auto max-w-[92%] bg-[#111C31] border border-[#1E2E4A] text-[#CBD5E1]"
+                    ? "ml-auto max-w-[85%] bg-[#1E293B] border border-[#10B981]/40 text-white"
+                    : "mr-auto max-w-[92%] bg-[#1E293B] border border-[#334155] text-[#CBD5E1]"
                 }`}
               >
-                <div className="mb-1 text-xs font-bold text-[#F0D48A]">
+                <div className="mb-1 text-xs font-bold text-[#F59E0B]">
                   {msg.role === "user" ? "Você" : "CHAT SAVIO"}
                 </div>
                 <div className="whitespace-pre-wrap">{msg.text}</div>
                 {msg.sources && msg.sources.length > 0 && (
-                  <div className="mt-2 border-t border-[#1E2E4A] pt-1.5 text-xs text-[#94A3B8]">
+                  <div className="mt-2 border-t border-[#334155] pt-1.5 text-xs text-[#94A3B8]">
                     Fontes consultadas: {msg.sources.join(" · ")}
                   </div>
                 )}
@@ -1881,12 +1881,12 @@ export function CentralMercadoView({ offers, macro, onNavigate }: CentralMercado
               value={chatInput}
               onChange={(e) => setChatInput(e.target.value)}
               placeholder="Pergunte sobre Selic, Tesouro Direto, notícias ou sua carteira..."
-              className="flex-1 min-w-[240px] rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3.5 py-2.5 text-xs text-white placeholder-[#94A3B8]"
+              className="flex-1 min-w-[240px] rounded-lg border border-[#334155] bg-[#0B1120] px-3.5 py-2.5 text-xs text-white placeholder-[#94A3B8]"
             />
             <button
               type="submit"
               disabled={chatLoading || !chatInput.trim()}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#D6A84B] px-4 py-2 text-xs font-bold text-[#0A111F] hover:bg-[#F0D48A] disabled:opacity-60"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#10B981] px-4 py-2 text-xs font-bold text-[#0B1120] hover:bg-[#F59E0B] disabled:opacity-60"
             >
               <Send className="h-4 w-4" />
               {chatLoading ? "Consultando..." : "Enviar"}

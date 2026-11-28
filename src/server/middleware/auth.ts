@@ -2,6 +2,7 @@ import crypto from "crypto";
 import type { NextFunction, Request, Response } from "express";
 import type { AuthUser } from "../../types/finance.ts";
 import { getDb } from "../db.ts";
+import { logEvent } from "../logger.ts";
 
 declare module "express-session" {
   interface SessionData {
@@ -11,13 +12,106 @@ declare module "express-session" {
   }
 }
 
+export interface ResolvedSessionInfo {
+  sid: string;
+  userId: number;
+  csrfToken?: string;
+}
+
 declare global {
   namespace Express {
     interface Request {
       authUser?: AuthUser;
       requestId?: string;
+      resolvedSession?: ResolvedSessionInfo;
     }
   }
+}
+
+let fallbackEphemeralSecret: string | null = null;
+
+export function resolveSessionSecret(): string {
+  const configured = process.env.SESSION_SECRET?.trim();
+  if (configured && configured.length >= 16) {
+    return configured;
+  }
+  if (!fallbackEphemeralSecret) {
+    fallbackEphemeralSecret = crypto.randomBytes(32).toString("hex");
+    if (process.env.NODE_ENV !== "test") {
+      logEvent(
+        "warn",
+        "security",
+        "SESSION_SECRET não configurado; usando segredo efêmero em memória para esta execução."
+      );
+    }
+  }
+  return fallbackEphemeralSecret;
+}
+
+export function signSessionToken(sid: string): string {
+  const sig = crypto.createHmac("sha256", resolveSessionSecret()).update(sid).digest("hex");
+  return `${sid}.${sig}`;
+}
+
+export function verifySignedSessionToken(rawToken: string): string | null {
+  const idx = rawToken.lastIndexOf(".");
+  if (idx <= 0) return null;
+  const sid = rawToken.slice(0, idx);
+  const sig = rawToken.slice(idx + 1);
+  if (!sid || sig.length !== 64) return null;
+  const expected = crypto.createHmac("sha256", resolveSessionSecret()).update(sid).digest("hex");
+  const a = Buffer.from(sig, "hex");
+  const b = Buffer.from(expected, "hex");
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+  return sid;
+}
+
+export function resolveSessionFromRequest(req: Request): ResolvedSessionInfo | null {
+  if (req.resolvedSession) return req.resolvedSession;
+
+  if (req.session?.userId) {
+    const info: ResolvedSessionInfo = {
+      sid: req.sessionID,
+      userId: req.session.userId,
+      csrfToken: req.session.csrfToken,
+    };
+    req.resolvedSession = info;
+    return info;
+  }
+
+  const authHeader = req.headers.authorization;
+  if (typeof authHeader === "string" && authHeader.startsWith("Bearer ")) {
+    const token = authHeader.slice(7).trim();
+    const sid = verifySignedSessionToken(token);
+    if (!sid) return null;
+
+    const db = getDb();
+    const row = db
+      .prepare("SELECT sess, expire FROM sessions WHERE sid = ?")
+      .get(sid) as { sess: string; expire: string } | undefined;
+    if (!row) return null;
+
+    const expireMs = new Date(row.expire).getTime();
+    if (!Number.isFinite(expireMs) || expireMs <= Date.now()) {
+      return null;
+    }
+
+    try {
+      const parsed = JSON.parse(row.sess) as { userId?: number; csrfToken?: string };
+      if (!parsed.userId) return null;
+      const info: ResolvedSessionInfo = {
+        sid,
+        userId: parsed.userId,
+        csrfToken: parsed.csrfToken,
+      };
+      req.resolvedSession = info;
+      return info;
+    } catch {
+      return null;
+    }
+  }
+
+  return null;
 }
 
 export function attachRequestContext(req: Request, res: Response, next: NextFunction): void {
@@ -114,8 +208,8 @@ function isOriginAllowed(req: Request): boolean {
 }
 
 export function requireAuth(req: Request, res: Response, next: NextFunction): void {
-  const userId = req.session?.userId;
-  if (!userId) {
+  const sessionInfo = resolveSessionFromRequest(req);
+  if (!sessionInfo) {
     res.status(401).json({ error: "Autenticação obrigatória para acessar este recurso." });
     return;
   }
@@ -123,10 +217,12 @@ export function requireAuth(req: Request, res: Response, next: NextFunction): vo
   const db = getDb();
   const user = db
     .prepare("SELECT id, email, name, role FROM users WHERE id = ?")
-    .get(userId) as AuthUser | undefined;
+    .get(sessionInfo.userId) as AuthUser | undefined;
 
   if (!user) {
-    req.session.destroy(() => {});
+    if (req.session) {
+      req.session.destroy(() => {});
+    }
     res.status(401).json({ error: "Sessão inválida ou expirada." });
     return;
   }
@@ -157,7 +253,8 @@ export function verifyCsrf(req: Request, res: Response, next: NextFunction): voi
     return;
   }
 
-  const sessionToken = req.session?.csrfToken;
+  const resolved = resolveSessionFromRequest(req);
+  const sessionToken = req.session?.csrfToken || resolved?.csrfToken;
   const headerToken = req.headers["x-csrf-token"];
 
   if (typeof headerToken !== "string" || !sessionToken) {

@@ -59,6 +59,7 @@ describe("API HTTP End-to-End (Autenticação, CSRF, Carteira, Backup e Módulo 
   });
 
   after(async () => {
+    server.closeAllConnections?.();
     await new Promise<void>((resolve) => server.close(() => resolve()));
     closeDbForTesting();
     if (prevDataDir === undefined) {
@@ -138,12 +139,26 @@ describe("API HTTP End-to-End (Autenticação, CSRF, Carteira, Backup e Módulo 
     const setupJson = (await setupRes.json()) as {
       ok: boolean;
       csrfToken: string;
+      sessionToken: string;
       user: { role: string };
     };
     assert.equal(setupJson.ok, true);
     assert.equal(setupJson.user.role, "admin");
     csrfToken = setupJson.csrfToken;
     assert.ok(csrfToken.length >= 16);
+    assert.ok(setupJson.sessionToken.includes("."));
+
+    // Bearer-only (simulando iframe com cookies de terceiros bloqueados) funciona com CSRF válido
+    const bearerList = await fetch(`${baseUrl}/api/portfolio/assets`, {
+      headers: { Authorization: `Bearer ${setupJson.sessionToken}` },
+    });
+    assert.equal(bearerList.status, 200);
+
+    // Bearer forjado deve retornar 401
+    const forgedBearer = await fetch(`${baseUrl}/api/portfolio/assets`, {
+      headers: { Authorization: `Bearer ${setupJson.sessionToken}tampered` },
+    });
+    assert.equal(forgedBearer.status, 401);
 
     // Sem header X-CSRF-Token deve retornar 403
     const noCsrf = await fetch(`${baseUrl}/api/portfolio/assets`, {

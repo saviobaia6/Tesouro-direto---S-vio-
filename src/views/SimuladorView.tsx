@@ -222,12 +222,12 @@ export function SimuladorView({ offers, macro }: SimuladorViewProps) {
           </p>
         </div>
 
-        <div className="flex rounded-lg border border-[#1E2E4A] bg-[#0D1628] p-1">
+        <div className="flex rounded-lg border border-[#334155] bg-[#0B1120] p-1">
           <button
             type="button"
             onClick={() => setMode("projecao")}
             className={`min-h-[44px] rounded-md px-3.5 py-2 text-xs font-semibold transition-colors ${
-              mode === "projecao" ? "bg-[#D6A84B] text-[#0A111F]" : "text-[#CBD5E1] hover:text-white"
+              mode === "projecao" ? "bg-[#10B981] text-[#0B1120]" : "text-[#CBD5E1] hover:text-white"
             }`}
           >
             Projeção Hipotética (Líquida)
@@ -236,7 +236,7 @@ export function SimuladorView({ offers, macro }: SimuladorViewProps) {
             type="button"
             onClick={() => setMode("backtest")}
             className={`min-h-[44px] rounded-md px-3.5 py-2 text-xs font-semibold transition-colors ${
-              mode === "backtest" ? "bg-[#D6A84B] text-[#0A111F]" : "text-[#CBD5E1] hover:text-white"
+              mode === "backtest" ? "bg-[#10B981] text-[#0B1120]" : "text-[#CBD5E1] hover:text-white"
             }`}
           >
             Backtest Histórico Real
@@ -246,7 +246,7 @@ export function SimuladorView({ offers, macro }: SimuladorViewProps) {
 
       {mode === "projecao" ? (
         <>
-          <div className="rounded-xl border border-[#1E2E4A] bg-[#111C31] p-5 space-y-5">
+          <div className="rounded-xl border border-[#334155] bg-[#1E293B] p-5 space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <span className="text-xs font-semibold text-[#CBD5E1]">
                 Valores iniciais rápidos:
@@ -259,8 +259,8 @@ export function SimuladorView({ offers, macro }: SimuladorViewProps) {
                     onClick={() => setValorInicial(amt)}
                     className={`min-h-[44px] rounded-lg border px-3 py-1.5 font-mono text-xs font-semibold tabular-nums transition-colors ${
                       valorInicial === amt
-                        ? "border-[#D6A84B] bg-[#14243D] text-[#F0D48A]"
-                        : "border-[#1E2E4A] bg-[#0A111F] text-[#CBD5E1] hover:border-[#D6A84B]/60"
+                        ? "border-[#10B981] bg-[#10B981]/15 text-[#10B981]"
+                        : "border-[#334155] bg-[#0B1120] text-[#CBD5E1] hover:border-[#10B981]/60"
                     }`}
                   >
                     {brl(amt)}
@@ -280,7 +280,7 @@ export function SimuladorView({ offers, macro }: SimuladorViewProps) {
                   step={500}
                   value={valorInicial}
                   onChange={(e) => setValorInicial(Number(e.target.value))}
-                  className="w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 font-mono text-xs text-[#F1F5F9]"
+                  className="w-full rounded-lg border border-[#334155] bg-[#0B1120] px-3 py-2 font-mono text-xs text-[#F1F5F9]"
                 />
               </div>
 
@@ -294,7 +294,7 @@ export function SimuladorView({ offers, macro }: SimuladorViewProps) {
                   step={100}
                   value={aporteMensal}
                   onChange={(e) => setAporteMensal(Number(e.target.value))}
-                  className="w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 font-mono text-xs text-[#F1F5F9]"
+                  className="w-full rounded-lg border border-[#334155] bg-[#0B1120] px-3 py-2 font-mono text-xs text-[#F1F5F9]"
                 />
               </div>
 
@@ -309,7 +309,7 @@ export function SimuladorView({ offers, macro }: SimuladorViewProps) {
                       e.target.value as "mensal" | "trimestral" | "semestral" | "anual" | "unico"
                     )
                   }
-                  className="w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 text-xs text-[#F1F5F9]"
+                  className="w-full rounded-lg border border-[#334155] bg-[#0B1120] px-3 py-2 text-xs text-[#F1F5F9]"
                 >
                   <option value="mensal">Mensal</option>
                   <option value="trimestral">Trimestral</option>
@@ -326,7 +326,7 @@ export function SimuladorView({ offers, macro }: SimuladorViewProps) {
                 <select
                   value={selectedOfferKey}
                   onChange={(e) => applyOfferPreset(e.target.value)}
-                  className="w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 text-xs text-[#F1F5F9]"
+                  className="w-full rounded-lg border border-[#334155] bg-[#0B1120] px-3 py-2 text-xs text-[#F1F5F9]"
                 >
                   {offers.map((o) => (
                     <option key={`${o.tipoTitulo}||${o.dataVencimento}`} value={`${o.tipoTitulo}||${o.dataVencimento}`}>
@@ -343,7 +343,7 @@ export function SimuladorView({ offers, macro }: SimuladorViewProps) {
                 <select
                   value={tipoTitulo}
                   onChange={(e) => setTipoTitulo(e.target.value)}
-                  className="w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 text-xs text-[#F1F5F9]"
+                  className="w-full rounded-lg border border-[#334155] bg-[#0B1120] px-3 py-2 text-xs text-[#F1F5F9]"
                 >
                   <option value="Tesouro Selic">Tesouro Selic</option>
                   <option value="Tesouro Prefixado">Tesouro Prefixado</option>
@@ -368,7 +368,7 @@ export function SimuladorView({ offers, macro }: SimuladorViewProps) {
                   step={0.05}
                   value={taxaContratadaPct}
                   onChange={(e) => setTaxaContratadaPct(Number(e.target.value))}
-                  className="w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 font-mono text-xs text-[#F1F5F9]"
+                  className="w-full rounded-lg border border-[#334155] bg-[#0B1120] px-3 py-2 font-mono text-xs text-[#F1F5F9]"
                 />
               </div>
 
@@ -380,7 +380,7 @@ export function SimuladorView({ offers, macro }: SimuladorViewProps) {
                   type="date"
                   value={dataAplicacao}
                   onChange={(e) => setDataAplicacao(e.target.value)}
-                  className="w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 font-mono text-xs text-[#F1F5F9]"
+                  className="w-full rounded-lg border border-[#334155] bg-[#0B1120] px-3 py-2 font-mono text-xs text-[#F1F5F9]"
                 />
               </div>
 
@@ -392,7 +392,7 @@ export function SimuladorView({ offers, macro }: SimuladorViewProps) {
                   type="date"
                   value={dataVencimento}
                   onChange={(e) => setDataVencimento(e.target.value)}
-                  className="w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 font-mono text-xs text-[#F1F5F9]"
+                  className="w-full rounded-lg border border-[#334155] bg-[#0B1120] px-3 py-2 font-mono text-xs text-[#F1F5F9]"
                 />
               </div>
 
@@ -405,7 +405,7 @@ export function SimuladorView({ offers, macro }: SimuladorViewProps) {
                   step={0.25}
                   value={selicAnualPct}
                   onChange={(e) => setSelicAnualPct(Number(e.target.value))}
-                  className="w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 font-mono text-xs text-[#F1F5F9]"
+                  className="w-full rounded-lg border border-[#334155] bg-[#0B1120] px-3 py-2 font-mono text-xs text-[#F1F5F9]"
                 />
               </div>
 
@@ -418,7 +418,7 @@ export function SimuladorView({ offers, macro }: SimuladorViewProps) {
                   step={0.1}
                   value={inflacaoAnualPct}
                   onChange={(e) => setInflacaoAnualPct(Number(e.target.value))}
-                  className="w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 font-mono text-xs text-[#F1F5F9]"
+                  className="w-full rounded-lg border border-[#334155] bg-[#0B1120] px-3 py-2 font-mono text-xs text-[#F1F5F9]"
                 />
               </div>
 
@@ -432,7 +432,7 @@ export function SimuladorView({ offers, macro }: SimuladorViewProps) {
                   step={0.1}
                   value={taxaAdicionalAnualPct}
                   onChange={(e) => setTaxaAdicionalAnualPct(Number(e.target.value))}
-                  className="w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 font-mono text-xs text-[#F1F5F9]"
+                  className="w-full rounded-lg border border-[#334155] bg-[#0B1120] px-3 py-2 font-mono text-xs text-[#F1F5F9]"
                 />
               </div>
 
@@ -442,7 +442,7 @@ export function SimuladorView({ offers, macro }: SimuladorViewProps) {
                     type="checkbox"
                     checked={resgateAntecipado}
                     onChange={(e) => setResgateAntecipado(e.target.checked)}
-                    className="rounded border-[#1E2E4A] bg-[#0A111F]"
+                    className="rounded border-[#334155] bg-[#0B1120]"
                   />
                   Simular resgate antecipado
                 </label>
@@ -467,7 +467,7 @@ export function SimuladorView({ offers, macro }: SimuladorViewProps) {
           {simResult && (
             <>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                <div className="rounded-xl border border-[#1E2E4A] bg-[#111C31] p-4">
+                <div className="rounded-xl border border-[#334155] bg-[#1E293B] p-4">
                   <div className="text-xs font-semibold text-[#94A3B8] uppercase">
                     Valor Líquido Final
                   </div>
@@ -480,7 +480,7 @@ export function SimuladorView({ offers, macro }: SimuladorViewProps) {
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-[#1E2E4A] bg-[#111C31] p-4">
+                <div className="rounded-xl border border-[#334155] bg-[#1E293B] p-4">
                   <div className="text-xs font-semibold text-[#94A3B8] uppercase">
                     Total Investido / Bruto
                   </div>
@@ -492,7 +492,7 @@ export function SimuladorView({ offers, macro }: SimuladorViewProps) {
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-[#1E2E4A] bg-[#111C31] p-4">
+                <div className="rounded-xl border border-[#334155] bg-[#1E293B] p-4">
                   <div className="text-xs font-semibold text-[#94A3B8] uppercase">
                     Impostos e Custódia B3
                   </div>
@@ -506,7 +506,7 @@ export function SimuladorView({ offers, macro }: SimuladorViewProps) {
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-[#1E2E4A] bg-[#111C31] p-4">
+                <div className="rounded-xl border border-[#334155] bg-[#1E293B] p-4">
                   <div className="text-xs font-semibold text-[#94A3B8] uppercase">
                     Ganho Real (Acima do IPCA)
                   </div>
@@ -532,7 +532,7 @@ export function SimuladorView({ offers, macro }: SimuladorViewProps) {
                 title="Evolução da Aplicação ao Longo do Tempo"
                 subtitle={`${simResult.input.tipoTitulo} · Prazo: ${simResult.prazoDiasCorridos} dias corridos (${simResult.prazoDiasUteis} d.u.)`}
                 data={simChartData}
-                layout={{ yaxis: { title: { text: "Patrimônio (R$)" }, gridcolor: "#1E2E4A" } }}
+                layout={{ yaxis: { title: { text: "Patrimônio (R$)" }, gridcolor: "#334155" } }}
                 source="Motor Quantitativo Radar de Investimentos (Projeção Hipotética)"
                 csvExport={{
                   filename: "simulacao_investimento.csv",
@@ -561,9 +561,9 @@ export function SimuladorView({ offers, macro }: SimuladorViewProps) {
                 }}
               />
 
-              <div className="rounded-xl border border-[#1E2E4A] bg-[#111C31] p-4 text-xs text-[#CBD5E1] space-y-1.5">
+              <div className="rounded-xl border border-[#334155] bg-[#1E293B] p-4 text-xs text-[#CBD5E1] space-y-1.5">
                 <div className="flex items-center gap-2 font-semibold text-white">
-                  <Info className="h-4 w-4 text-[#D6A84B]" />
+                  <Info className="h-4 w-4 text-[#F59E0B]" />
                   Detalhamento Tributário e Metodológico
                 </div>
                 <p>• Tributação: {simResult.regraTributariaAplicada}</p>
@@ -572,8 +572,8 @@ export function SimuladorView({ offers, macro }: SimuladorViewProps) {
               </div>
 
               {simResult.lotsBreakdown && simResult.lotsBreakdown.length > 1 && (
-                <div className="rounded-xl border border-[#1E2E4A] bg-[#111C31] overflow-hidden">
-                  <div className="border-b border-[#1E2E4A] px-5 py-3">
+                <div className="rounded-xl border border-[#334155] bg-[#1E293B] overflow-hidden">
+                  <div className="border-b border-[#334155] px-5 py-3">
                     <h3 className="font-['Plus_Jakarta_Sans'] text-sm font-semibold text-white">
                       Detalhamento de Tributação por Lote de Aporte ({simResult.lotsBreakdown.length} lotes)
                     </h3>
@@ -581,7 +581,7 @@ export function SimuladorView({ offers, macro }: SimuladorViewProps) {
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs">
                       <thead>
-                        <tr className="border-b border-[#1E2E4A] bg-[#0D1628] text-xs font-semibold text-[#94A3B8] uppercase">
+                        <tr className="border-b border-[#334155] bg-[#0B1120] text-xs font-semibold text-[#94A3B8] uppercase">
                           <th className="px-4 py-2.5">Lote</th>
                           <th className="px-4 py-2.5">Aplicação</th>
                           <th className="px-4 py-2.5 text-right">Dias</th>
@@ -593,9 +593,9 @@ export function SimuladorView({ offers, macro }: SimuladorViewProps) {
                           <th className="px-4 py-2.5 text-right">Líquido</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#1E2E4A]/60">
+                      <tbody className="divide-y divide-[#334155]/60">
                         {simResult.lotsBreakdown.slice(0, 24).map((lot) => (
-                          <tr key={lot.id} className="hover:bg-[#17243E]/60">
+                          <tr key={lot.id} className="hover:bg-[#0B1120]/50">
                             <td className="px-4 py-2 font-mono text-[#CBD5E1]">{lot.id}</td>
                             <td className="px-4 py-2 font-mono tabular-nums text-[#CBD5E1]">
                               {fmtDate(lot.applicationDate)}
@@ -612,7 +612,7 @@ export function SimuladorView({ offers, macro }: SimuladorViewProps) {
                             <td className="px-4 py-2 text-right font-mono tabular-nums text-[#F87171]">
                               {brl(lot.iofAmount)}
                             </td>
-                            <td className="px-4 py-2 text-right font-mono tabular-nums text-[#F0D48A]">
+                            <td className="px-4 py-2 text-right font-mono tabular-nums text-[#F59E0B]">
                               {pct(lot.irRate * 100, 1)}
                             </td>
                             <td className="px-4 py-2 text-right font-mono tabular-nums text-[#F87171]">
@@ -633,13 +633,13 @@ export function SimuladorView({ offers, macro }: SimuladorViewProps) {
         </>
       ) : (
         <div className="space-y-6">
-          <div className="grid grid-cols-1 gap-4 rounded-xl border border-[#1E2E4A] bg-[#111C31] p-5 md:grid-cols-5">
+          <div className="grid grid-cols-1 gap-4 rounded-xl border border-[#334155] bg-[#1E293B] p-5 md:grid-cols-5">
             <div className="md:col-span-2">
               <label className="mb-1 block text-xs font-semibold text-[#94A3B8]">Título Público Real</label>
               <select
                 value={btOfferKey}
                 onChange={(e) => setBtOfferKey(e.target.value)}
-                className="w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 text-xs text-[#F1F5F9]"
+                className="w-full rounded-lg border border-[#334155] bg-[#0B1120] px-3 py-2 text-xs text-[#F1F5F9]"
               >
                 {offers.map((o) => (
                   <option key={`${o.tipoTitulo}||${o.dataVencimento}`} value={`${o.tipoTitulo}||${o.dataVencimento}`}>
@@ -654,7 +654,7 @@ export function SimuladorView({ offers, macro }: SimuladorViewProps) {
                 type="date"
                 value={btDataInicio}
                 onChange={(e) => setBtDataInicio(e.target.value)}
-                className="w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 font-mono text-xs text-[#F1F5F9]"
+                className="w-full rounded-lg border border-[#334155] bg-[#0B1120] px-3 py-2 font-mono text-xs text-[#F1F5F9]"
               />
             </div>
             <div>
@@ -665,7 +665,7 @@ export function SimuladorView({ offers, macro }: SimuladorViewProps) {
                 step={500}
                 value={btValorInicial}
                 onChange={(e) => setBtValorInicial(Number(e.target.value))}
-                className="w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 font-mono text-xs text-[#F1F5F9]"
+                className="w-full rounded-lg border border-[#334155] bg-[#0B1120] px-3 py-2 font-mono text-xs text-[#F1F5F9]"
               />
             </div>
             <div>
@@ -677,7 +677,7 @@ export function SimuladorView({ offers, macro }: SimuladorViewProps) {
                   step={100}
                   value={btAporteMensal}
                   onChange={(e) => setBtAporteMensal(Number(e.target.value))}
-                  className="w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 font-mono text-xs text-[#F1F5F9]"
+                  className="w-full rounded-lg border border-[#334155] bg-[#0B1120] px-3 py-2 font-mono text-xs text-[#F1F5F9]"
                 />
                 <button
                   type="button"
@@ -700,7 +700,7 @@ export function SimuladorView({ offers, macro }: SimuladorViewProps) {
           {btResult && (
             <>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <div className="rounded-xl border border-[#1E2E4A] bg-[#111C31] p-4">
+                <div className="rounded-xl border border-[#334155] bg-[#1E293B] p-4">
                   <div className="text-xs text-[#94A3B8]">Total Aportado</div>
                   <div className="mt-1 font-mono text-xl font-bold tabular-nums text-[#F1F5F9]">
                     {brl(btResult.totalInvestido)}
@@ -709,7 +709,7 @@ export function SimuladorView({ offers, macro }: SimuladorViewProps) {
                     {fmtDate(btResult.dataInicioReal)} até {fmtDate(btResult.dataFimReal)}
                   </div>
                 </div>
-                <div className="rounded-xl border border-[#1E2E4A] bg-[#111C31] p-4">
+                <div className="rounded-xl border border-[#334155] bg-[#1E293B] p-4">
                   <div className="text-xs text-[#94A3B8]">Patrimônio Real a Mercado</div>
                   <div className="mt-1 font-mono text-xl font-bold tabular-nums text-[#4ADE80]">
                     {brl(btResult.valorBrutoFinal)}
@@ -718,7 +718,7 @@ export function SimuladorView({ offers, macro }: SimuladorViewProps) {
                     {signedPct(btResult.retornoBrutoPct)} bruto no período
                   </div>
                 </div>
-                <div className="rounded-xl border border-[#1E2E4A] bg-[#111C31] p-4">
+                <div className="rounded-xl border border-[#334155] bg-[#1E293B] p-4">
                   <div className="text-xs text-[#94A3B8]">PU Entrada → PU Atual</div>
                   <div className="mt-1 font-mono text-lg font-bold tabular-nums text-[#F1F5F9]">
                     {brl(btResult.puInicial)} → {brl(btResult.puFinal)}
@@ -727,7 +727,7 @@ export function SimuladorView({ offers, macro }: SimuladorViewProps) {
                     Preços unitários oficiais do Tesouro
                   </div>
                 </div>
-                <div className="rounded-xl border border-[#1E2E4A] bg-[#111C31] p-4">
+                <div className="rounded-xl border border-[#334155] bg-[#1E293B] p-4">
                   <div className="text-xs text-[#94A3B8]">Quantidade Acumulada</div>
                   <div className="mt-1 font-mono text-xl font-bold tabular-nums text-[#7DD3FC]">
                     {btResult.quantidadeFinal.toFixed(4)} un.
@@ -742,7 +742,7 @@ export function SimuladorView({ offers, macro }: SimuladorViewProps) {
                 title="Backtest Histórico Real (PU Oficial Tesouro Transparente)"
                 subtitle={`${btResult.tipoTitulo} (${fmtDate(btResult.dataVencimento)}) · Sem dados simulados`}
                 data={btChartData}
-                layout={{ yaxis: { title: { text: "Valor (R$)" }, gridcolor: "#1E2E4A" } }}
+                layout={{ yaxis: { title: { text: "Valor (R$)" }, gridcolor: "#334155" } }}
                 source={btResult.source}
                 updatedAt={btResult.fetchedAt}
                 csvExport={{

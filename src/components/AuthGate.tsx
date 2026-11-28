@@ -10,7 +10,7 @@ interface AuthGateProps {
 }
 
 export function AuthGate({
-  title = "Área Protegida SAVIO CDI",
+  title = "Área Protegida Sávio CDI",
   subtitle = "Autentique-se para gerenciar sua carteira, lotes, backups e configurações com segurança.",
   children,
 }: AuthGateProps) {
@@ -40,8 +40,8 @@ export function AuthGate({
 
   if (loading) {
     return (
-      <div className="flex min-h-[320px] items-center justify-center rounded-xl border border-[#1E2E4A] bg-[#111C31] p-8 text-sm text-[#94A3B8]">
-        Verificando sessão segura SAVIO CDI...
+      <div className="flex min-h-[320px] items-center justify-center rounded-2xl border border-[#334155] bg-[#1E293B] p-8 text-sm text-[#94A3B8]">
+        Verificando sessão segura Sávio CDI...
       </div>
     );
   }
@@ -54,7 +54,7 @@ export function AuthGate({
     e.preventDefault();
     setSubmitting(true);
     setError(null);
-    const res = await setupAdmin({ email, name: name || "Administrador SAVIO CDI", password });
+    const res = await setupAdmin({ email, name: name || "Administrador Sávio CDI", password });
     if (!res.ok) setError(res.error || "Erro na configuração inicial.");
     setSubmitting(false);
   };
@@ -105,12 +105,12 @@ export function AuthGate({
   };
 
   return (
-    <div className="mx-auto max-w-lg py-6">
-      <div className="rounded-2xl border border-[#1E2E4A] bg-[#111C31] p-6 sm:p-8 shadow-xl space-y-6">
-        <div className="flex flex-col items-start gap-4 border-b border-[#1E2E4A] pb-5">
+    <div className="mx-auto max-w-lg py-4 sm:py-6">
+      <div className="space-y-6 rounded-2xl border border-[#334155] bg-[#1E293B] p-6 shadow-xl sm:p-8">
+        <div className="flex flex-col items-start gap-4 border-b border-[#334155] pb-5">
           <BrandLogo variant="horizontal" showSubtitle />
           <div>
-            <h1 className="heading-section text-xl font-bold text-white">
+            <h1 className="heading-section text-xl font-bold text-[#F8FAFC]">
               {needsSetup ? "Configuração Inicial de Acesso" : title}
             </h1>
             <p className="mt-1 text-sm leading-relaxed text-[#94A3B8]">
@@ -124,7 +124,7 @@ export function AuthGate({
         {(error || sessionError) && (
           <div
             role="alert"
-            className="rounded-lg border border-[#F87171]/40 bg-[#DC2626]/15 px-4 py-3 text-sm text-[#FCA5A5]"
+            className="rounded-xl border border-[#F87171]/40 bg-[#DC2626]/15 px-4 py-3 text-sm text-[#FCA5A5]"
           >
             {error || sessionError}
           </div>
@@ -133,7 +133,7 @@ export function AuthGate({
         {notice && (
           <div
             role="status"
-            className="rounded-lg border border-[#22C55E]/40 bg-[#16A34A]/15 px-4 py-3 text-sm text-[#86EFAC]"
+            className="rounded-xl border border-[#10B981]/40 bg-[#10B981]/15 px-4 py-3 text-sm text-[#6EE7B7]"
           >
             {notice}
           </div>
@@ -141,13 +141,13 @@ export function AuthGate({
 
         {needsSetup ? (
           <form onSubmit={handleSetupSubmit} className="space-y-4">
-            <div className="flex items-center gap-2 rounded-lg border border-[#D6A84B]/40 bg-[#14243D] px-3.5 py-2.5 text-xs text-[#F0D48A]">
-              <ShieldCheck className="h-4 w-4 shrink-0 text-[#D6A84B]" />
+            <div className="flex items-center gap-2 rounded-xl border border-[#F59E0B]/40 bg-[#0B1120] px-3.5 py-2.5 text-xs text-[#FCD34D]">
+              <ShieldCheck className="h-4 w-4 shrink-0 text-[#F59E0B]" />
               <span>Primeiro acesso detectado: defina sua senha de administrador local.</span>
             </div>
 
             <div>
-              <label htmlFor="setup-name" className="mb-1.5 block text-xs font-semibold text-[#CBD5E1]">
+              <label htmlFor="setup-name" className="mb-1.5 block text-xs font-semibold text-[#F8FAFC]">
                 Nome Completo
               </label>
               <input
@@ -156,13 +156,13 @@ export function AuthGate({
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Ex.: Administrador SAVIO CDI"
-                className="min-h-[44px] w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3.5 py-2.5 text-sm text-white placeholder-[#94A3B8] focus:border-[#D6A84B] focus:outline-none"
+                placeholder="Ex.: Administrador Sávio CDI"
+                className="min-h-[44px] w-full rounded-xl border border-[#334155] bg-[#0B1120] px-3.5 py-2.5 text-sm text-[#F8FAFC] placeholder-[#94A3B8] focus:border-[#10B981] focus:outline-none"
               />
             </div>
 
             <div>
-              <label htmlFor="setup-email" className="mb-1.5 block text-xs font-semibold text-[#CBD5E1]">
+              <label htmlFor="setup-email" className="mb-1.5 block text-xs font-semibold text-[#F8FAFC]">
                 E-mail de Acesso
               </label>
               <input
@@ -173,12 +173,12 @@ export function AuthGate({
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="voce@exemplo.com"
-                className="min-h-[44px] w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3.5 py-2.5 text-sm text-white placeholder-[#94A3B8] focus:border-[#D6A84B] focus:outline-none"
+                className="min-h-[44px] w-full rounded-xl border border-[#334155] bg-[#0B1120] px-3.5 py-2.5 text-sm text-[#F8FAFC] placeholder-[#94A3B8] focus:border-[#10B981] focus:outline-none"
               />
             </div>
 
             <div>
-              <label htmlFor="setup-pass" className="mb-1.5 block text-xs font-semibold text-[#CBD5E1]">
+              <label htmlFor="setup-pass" className="mb-1.5 block text-xs font-semibold text-[#F8FAFC]">
                 Senha Forte (mínimo 8 caracteres)
               </label>
               <input
@@ -189,14 +189,14 @@ export function AuthGate({
                 autoComplete="new-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="min-h-[44px] w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3.5 py-2.5 text-sm text-white focus:border-[#D6A84B] focus:outline-none"
+                className="min-h-[44px] w-full rounded-xl border border-[#334155] bg-[#0B1120] px-3.5 py-2.5 text-sm text-[#F8FAFC] focus:border-[#10B981] focus:outline-none"
               />
             </div>
 
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-[#D6A84B] px-4 py-2.5 text-sm font-bold text-[#0A111F] transition-colors hover:bg-[#F0D48A] disabled:opacity-50"
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#10B981] px-4 py-2.5 text-sm font-bold text-[#0B1120] transition-colors hover:bg-[#34D399] disabled:opacity-50"
             >
               <ShieldCheck className="h-4 w-4" />
               {submitting ? "Configurando..." : "Criar Administrador e Entrar"}
@@ -204,7 +204,7 @@ export function AuthGate({
           </form>
         ) : (
           <>
-            <div className="grid grid-cols-3 gap-1 rounded-lg border border-[#1E2E4A] bg-[#0A111F] p-1">
+            <div className="grid grid-cols-3 gap-1 rounded-xl border border-[#334155] bg-[#0B1120] p-1">
               {[
                 { id: "login", label: "Entrar" },
                 { id: "register", label: "Criar Conta" },
@@ -218,10 +218,10 @@ export function AuthGate({
                     setError(null);
                     setNotice(null);
                   }}
-                  className={`min-h-[40px] rounded-md px-3 py-2 text-xs font-semibold transition-colors ${
+                  className={`min-h-[40px] rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${
                     mode === t.id
-                      ? "bg-[#14243D] text-[#F0D48A] border border-[#D6A84B]/50"
-                      : "text-[#94A3B8] hover:text-white"
+                      ? "border border-[#10B981]/50 bg-[#1E293B] text-[#10B981]"
+                      : "text-[#94A3B8] hover:text-[#F8FAFC]"
                   }`}
                 >
                   {t.label}
@@ -232,7 +232,7 @@ export function AuthGate({
             {mode === "login" && (
               <form onSubmit={handleLoginSubmit} className="space-y-4">
                 <div>
-                  <label htmlFor="login-email" className="mb-1.5 block text-xs font-semibold text-[#CBD5E1]">
+                  <label htmlFor="login-email" className="mb-1.5 block text-xs font-semibold text-[#F8FAFC]">
                     E-mail
                   </label>
                   <input
@@ -242,12 +242,12 @@ export function AuthGate({
                     autoComplete="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="min-h-[44px] w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3.5 py-2.5 text-sm text-white focus:border-[#D6A84B] focus:outline-none"
+                    className="min-h-[44px] w-full rounded-xl border border-[#334155] bg-[#0B1120] px-3.5 py-2.5 text-sm text-[#F8FAFC] focus:border-[#10B981] focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="login-pass" className="mb-1.5 block text-xs font-semibold text-[#CBD5E1]">
+                  <label htmlFor="login-pass" className="mb-1.5 block text-xs font-semibold text-[#F8FAFC]">
                     Senha
                   </label>
                   <input
@@ -257,14 +257,14 @@ export function AuthGate({
                     autoComplete="current-password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="min-h-[44px] w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3.5 py-2.5 text-sm text-white focus:border-[#D6A84B] focus:outline-none"
+                    className="min-h-[44px] w-full rounded-xl border border-[#334155] bg-[#0B1120] px-3.5 py-2.5 text-sm text-[#F8FAFC] focus:border-[#10B981] focus:outline-none"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-[#D6A84B] px-4 py-2.5 text-sm font-bold text-[#0A111F] transition-colors hover:bg-[#F0D48A] disabled:opacity-50"
+                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#10B981] px-4 py-2.5 text-sm font-bold text-[#0B1120] transition-colors hover:bg-[#34D399] disabled:opacity-50"
                 >
                   <Lock className="h-4 w-4" />
                   {submitting ? "Autenticando..." : "Entrar na Conta"}
@@ -275,7 +275,7 @@ export function AuthGate({
             {mode === "register" && (
               <form onSubmit={handleRegisterSubmit} className="space-y-4">
                 <div>
-                  <label htmlFor="reg-name" className="mb-1.5 block text-xs font-semibold text-[#CBD5E1]">
+                  <label htmlFor="reg-name" className="mb-1.5 block text-xs font-semibold text-[#F8FAFC]">
                     Nome
                   </label>
                   <input
@@ -284,11 +284,11 @@ export function AuthGate({
                     required
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="min-h-[44px] w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3.5 py-2.5 text-sm text-white focus:border-[#D6A84B] focus:outline-none"
+                    className="min-h-[44px] w-full rounded-xl border border-[#334155] bg-[#0B1120] px-3.5 py-2.5 text-sm text-[#F8FAFC] focus:border-[#10B981] focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label htmlFor="reg-email" className="mb-1.5 block text-xs font-semibold text-[#CBD5E1]">
+                  <label htmlFor="reg-email" className="mb-1.5 block text-xs font-semibold text-[#F8FAFC]">
                     E-mail
                   </label>
                   <input
@@ -298,11 +298,11 @@ export function AuthGate({
                     autoComplete="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="min-h-[44px] w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3.5 py-2.5 text-sm text-white focus:border-[#D6A84B] focus:outline-none"
+                    className="min-h-[44px] w-full rounded-xl border border-[#334155] bg-[#0B1120] px-3.5 py-2.5 text-sm text-[#F8FAFC] focus:border-[#10B981] focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label htmlFor="reg-pass" className="mb-1.5 block text-xs font-semibold text-[#CBD5E1]">
+                  <label htmlFor="reg-pass" className="mb-1.5 block text-xs font-semibold text-[#F8FAFC]">
                     Senha (mínimo 8 caracteres)
                   </label>
                   <input
@@ -313,14 +313,14 @@ export function AuthGate({
                     autoComplete="new-password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="min-h-[44px] w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3.5 py-2.5 text-sm text-white focus:border-[#D6A84B] focus:outline-none"
+                    className="min-h-[44px] w-full rounded-xl border border-[#334155] bg-[#0B1120] px-3.5 py-2.5 text-sm text-[#F8FAFC] focus:border-[#10B981] focus:outline-none"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-[#D6A84B] px-4 py-2.5 text-sm font-bold text-[#0A111F] transition-colors hover:bg-[#F0D48A] disabled:opacity-50"
+                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#10B981] px-4 py-2.5 text-sm font-bold text-[#0B1120] transition-colors hover:bg-[#34D399] disabled:opacity-50"
                 >
                   <UserPlus className="h-4 w-4" />
                   {submitting ? "Criando conta..." : "Criar Conta Privada"}
@@ -331,7 +331,7 @@ export function AuthGate({
             {mode === "recovery" && (
               <form onSubmit={handleRecoverySubmit} className="space-y-4">
                 <div>
-                  <label htmlFor="rec-email" className="mb-1.5 block text-xs font-semibold text-[#CBD5E1]">
+                  <label htmlFor="rec-email" className="mb-1.5 block text-xs font-semibold text-[#F8FAFC]">
                     E-mail da Conta
                   </label>
                   <input
@@ -340,14 +340,14 @@ export function AuthGate({
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="min-h-[44px] w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3.5 py-2.5 text-sm text-white focus:border-[#D6A84B] focus:outline-none"
+                    className="min-h-[44px] w-full rounded-xl border border-[#334155] bg-[#0B1120] px-3.5 py-2.5 text-sm text-[#F8FAFC] focus:border-[#10B981] focus:outline-none"
                   />
                 </div>
 
                 {recoveryStep === "confirm" && (
                   <>
                     <div>
-                      <label htmlFor="rec-token" className="mb-1.5 block text-xs font-semibold text-[#CBD5E1]">
+                      <label htmlFor="rec-token" className="mb-1.5 block text-xs font-semibold text-[#F8FAFC]">
                         Token de Recuperação (15 min)
                       </label>
                       <input
@@ -356,11 +356,11 @@ export function AuthGate({
                         required
                         value={token}
                         onChange={(e) => setToken(e.target.value)}
-                        className="min-h-[44px] w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3.5 py-2.5 font-mono text-sm text-white focus:border-[#D6A84B] focus:outline-none"
+                        className="min-h-[44px] w-full rounded-xl border border-[#334155] bg-[#0B1120] px-3.5 py-2.5 font-mono text-sm text-[#F8FAFC] focus:border-[#10B981] focus:outline-none"
                       />
                     </div>
                     <div>
-                      <label htmlFor="rec-newpass" className="mb-1.5 block text-xs font-semibold text-[#CBD5E1]">
+                      <label htmlFor="rec-newpass" className="mb-1.5 block text-xs font-semibold text-[#F8FAFC]">
                         Nova Senha (mínimo 8 caracteres)
                       </label>
                       <input
@@ -370,7 +370,7 @@ export function AuthGate({
                         minLength={8}
                         value={newPassword}
                         onChange={(e) => setNewPassword(e.target.value)}
-                        className="min-h-[44px] w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3.5 py-2.5 text-sm text-white focus:border-[#D6A84B] focus:outline-none"
+                        className="min-h-[44px] w-full rounded-xl border border-[#334155] bg-[#0B1120] px-3.5 py-2.5 text-sm text-[#F8FAFC] focus:border-[#10B981] focus:outline-none"
                       />
                     </div>
                   </>
@@ -380,7 +380,7 @@ export function AuthGate({
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-lg bg-[#D6A84B] px-4 py-2.5 text-sm font-bold text-[#0A111F] hover:bg-[#F0D48A] disabled:opacity-50"
+                    className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-[#10B981] px-4 py-2.5 text-sm font-bold text-[#0B1120] hover:bg-[#34D399] disabled:opacity-50"
                   >
                     <KeyRound className="h-4 w-4" />
                     {recoveryStep === "request" ? "Solicitar Token Seguro" : "Confirmar Redefinição"}
@@ -389,7 +389,7 @@ export function AuthGate({
                     <button
                       type="button"
                       onClick={() => setRecoveryStep("request")}
-                      className="min-h-[44px] rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 text-xs text-[#94A3B8] hover:text-white"
+                      className="min-h-[44px] rounded-xl border border-[#334155] bg-[#0B1120] px-3 text-xs text-[#94A3B8] hover:text-[#F8FAFC]"
                     >
                       Voltar
                     </button>

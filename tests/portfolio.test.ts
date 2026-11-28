@@ -38,6 +38,12 @@ describe("Isolamento de Dados por Usuário e Séries Determinísticas da Carteir
   before(async () => {
     prevDataDir = process.env.SAVIO_DATA_DIR;
     prevNodeEnv = process.env.NODE_ENV;
+    for (const cacheName of ["cache_bcb_macro.json", "cache_tesouro_direto.csv"]) {
+      const srcCache = path.join(process.cwd(), "data", cacheName);
+      if (fs.existsSync(srcCache)) {
+        fs.copyFileSync(srcCache, path.join(tmpDir, cacheName));
+      }
+    }
     process.env.SAVIO_DATA_DIR = tmpDir;
     process.env.NODE_ENV = "test";
     closeDbForTesting();
@@ -82,6 +88,7 @@ describe("Isolamento de Dados por Usuário e Séries Determinísticas da Carteir
   });
 
   after(async () => {
+    server.closeAllConnections?.();
     await new Promise<void>((resolve) => server.close(() => resolve()));
     closeDbForTesting();
     if (prevDataDir === undefined) {
@@ -178,5 +185,94 @@ describe("Isolamento de Dados por Usuário e Séries Determinísticas da Carteir
     assert.equal(summary.transactionsHistory[0].cumulativeInvested, 25000);
     assert.equal(summary.grossVsNetByAsset.length, 1);
     assert.equal(summary.grossVsNetByAsset[0].estimatedNet, summary.grossVsNetByAsset[0].estimatedGross);
+  });
+
+  it("limpa carteira com snapshot automático e restaura snapshot respeitando isolamento de usuário", async () => {
+    const createExtra = await fetch(`${baseUrl}/api/portfolio/assets`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookieA, "X-CSRF-Token": csrfA },
+      body: JSON.stringify({
+        name: "CDB Liquidez Diária A",
+        category: "CDB / RDB",
+        institution: "Banco Digital",
+        invested_amount: 10000,
+        application_date: "2025-04-01",
+        contracted_rate: "102% CDI",
+        rate_value: 102,
+        indexer: "CDI",
+      }),
+    });
+    assert.equal(createExtra.status, 201);
+
+    // Recusa limpeza sem confirmação explícita
+    const missingConfirm = await fetch(`${baseUrl}/api/portfolio/clear`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookieA, "X-CSRF-Token": csrfA },
+      body: JSON.stringify({ confirmClear: false, scope: "all" }),
+    });
+    assert.equal(missingConfirm.status, 400);
+
+    // Limpa apenas a categoria CDB / RDB do Usuário A
+    const clearCat = await fetch(`${baseUrl}/api/portfolio/clear`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookieA, "X-CSRF-Token": csrfA },
+      body: JSON.stringify({ confirmClear: true, scope: "category", category: "CDB / RDB" }),
+    });
+    assert.equal(clearCat.status, 200);
+    const clearCatJson = (await clearCat.json()) as { ok: boolean; removedCount: number };
+    assert.equal(clearCatJson.ok, true);
+    assert.equal(clearCatJson.removedCount, 1);
+
+    // Usuário A agora possui apenas 1 ativo (LCI Privada)
+    const afterCatRes = await fetch(`${baseUrl}/api/portfolio/summary`, {
+      headers: { Cookie: cookieA },
+    });
+    assert.equal(afterCatRes.status, 200);
+    const afterCatJson = (await afterCatRes.json()) as {
+      assets: Array<{ id: number }>;
+      updatedAt?: string;
+    };
+    assert.equal(afterCatJson.assets.length, 1);
+    assert.ok(afterCatJson.updatedAt);
+
+    // Limpa toda a carteira do Usuário A
+    const clearAll = await fetch(`${baseUrl}/api/portfolio/clear`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookieA, "X-CSRF-Token": csrfA },
+      body: JSON.stringify({ confirmClear: true, scope: "all" }),
+    });
+    assert.equal(clearAll.status, 200);
+    const clearAllJson = (await clearAll.json()) as { removedCount: number };
+    assert.equal(clearAllJson.removedCount, 1);
+
+    // Busca snapshot AUTO_PRE_CLEAR nos logs de auditoria do Usuário A
+    const auditRes = await fetch(`${baseUrl}/api/portfolio/audit-logs`, {
+      headers: { Cookie: cookieA },
+    });
+    assert.equal(auditRes.status, 200);
+    const auditJson = (await auditRes.json()) as {
+      backups: Array<{ id: number; action_type: string; assets_count: number }>;
+    };
+    const firstSnapshot = auditJson.backups.find(
+      (b) => b.action_type === "AUTO_PRE_CLEAR" && b.assets_count === 2
+    );
+    assert.ok(firstSnapshot);
+
+    // Usuário B não consegue restaurar snapshot do Usuário A
+    const hijackSnap = await fetch(`${baseUrl}/api/portfolio/snapshots/${firstSnapshot.id}/restore`, {
+      method: "POST",
+      headers: { Cookie: cookieB, "X-CSRF-Token": csrfB },
+    });
+    assert.equal(hijackSnap.status, 404);
+
+    // Usuário A restaura o snapshot e recupera os 2 ativos
+    const restoreSnap = await fetch(`${baseUrl}/api/portfolio/snapshots/${firstSnapshot.id}/restore`, {
+      method: "POST",
+      headers: { Cookie: cookieA, "X-CSRF-Token": csrfA },
+    });
+    assert.equal(restoreSnap.status, 200);
+    const restoreJson = (await restoreSnap.json()) as { ok: boolean; restoredCount: number };
+    assert.equal(restoreJson.ok, true);
+    assert.equal(restoreJson.restoredCount, 2);
   });
 });

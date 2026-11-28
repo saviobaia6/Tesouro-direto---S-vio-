@@ -170,14 +170,14 @@ export function FundosInvestimentoView({ macro }: FundosInvestimentoViewProps) {
       </div>
 
       {/* Filtro e Busca CVM */}
-      <div className="rounded-xl border border-[#1E2E4A] bg-[#111C31] p-5 space-y-4">
+      <div className="rounded-xl border border-[#334155] bg-[#1E293B] p-5 space-y-4">
         <div className="flex flex-wrap items-end gap-3">
           <div className="min-w-[200px]">
             <label className="mb-1 block text-xs font-semibold text-[#94A3B8]">Classe CVM</label>
             <select
               value={selectedClass}
               onChange={(e) => setSelectedClass(e.target.value)}
-              className="w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 text-xs text-[#F1F5F9]"
+              className="w-full rounded-lg border border-[#334155] bg-[#0B1120] px-3 py-2 text-xs text-[#F1F5F9]"
             >
               <option value="Todas">Todas as Classes</option>
               {classes.map((c) => (
@@ -200,7 +200,7 @@ export function FundosInvestimentoView({ macro }: FundosInvestimentoViewProps) {
                 onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && void handleSearch(false)}
                 placeholder="Ex.: Tesouro Selic, BTG, Itaú, 00.000.000/0001..."
-                className="min-h-[44px] w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] py-2 pr-3 pl-8 text-xs text-[#F1F5F9] placeholder-[#94A3B8]"
+                className="min-h-[44px] w-full rounded-lg border border-[#334155] bg-[#0B1120] py-2 pr-3 pl-8 text-xs text-[#F1F5F9] placeholder-[#94A3B8]"
               />
             </div>
           </div>
@@ -209,7 +209,7 @@ export function FundosInvestimentoView({ macro }: FundosInvestimentoViewProps) {
             type="button"
             onClick={() => void handleSearch(false)}
             disabled={searching}
-            className="min-h-[44px] rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-4 py-2 text-xs font-semibold text-[#F1F5F9] hover:border-[#D6A84B]"
+            className="min-h-[44px] rounded-lg border border-[#334155] bg-[#0B1120] px-4 py-2 text-xs font-semibold text-[#F1F5F9] hover:border-[#10B981]"
           >
             {searching ? "Buscando..." : "Pesquisar Cadastro CVM"}
           </button>
@@ -222,7 +222,7 @@ export function FundosInvestimentoView({ macro }: FundosInvestimentoViewProps) {
         )}
 
         {/* Fundos Selecionados + Botão Analisar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#1E2E4A] pt-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#334155] pt-3">
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <span className="font-semibold text-[#94A3B8]">
               Selecionados ({selectedCnpjs.length}/6):
@@ -232,7 +232,7 @@ export function FundosInvestimentoView({ macro }: FundosInvestimentoViewProps) {
                 key={cnpj}
                 type="button"
                 onClick={() => toggleCnpj(cnpj)}
-                className="inline-flex min-h-[36px] items-center gap-1 rounded border border-[#D6A84B]/50 bg-[#14243D] px-2.5 py-1 font-mono text-xs text-[#F0D48A]"
+                className="inline-flex min-h-[36px] items-center gap-1 rounded border border-[#10B981]/50 bg-[#1E293B] px-2.5 py-1 font-mono text-xs text-[#10B981]"
               >
                 {cnpj}
                 <X className="h-3.5 w-3.5 text-[#CBD5E1]" />
@@ -244,7 +244,7 @@ export function FundosInvestimentoView({ macro }: FundosInvestimentoViewProps) {
             <select
               value={meses}
               onChange={(e) => setMeses(Number(e.target.value))}
-              className="min-h-[44px] rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-1.5 text-xs text-[#F1F5F9]"
+              className="min-h-[44px] rounded-lg border border-[#334155] bg-[#0B1120] px-3 py-1.5 text-xs text-[#F1F5F9]"
             >
               <option value={3}>Últimos 3 meses</option>
               <option value={6}>Últimos 6 meses</option>
@@ -254,7 +254,7 @@ export function FundosInvestimentoView({ macro }: FundosInvestimentoViewProps) {
               type="button"
               onClick={() => void runAnalysis(false)}
               disabled={analyzing || selectedCnpjs.length === 0}
-              className="min-h-[44px] rounded-lg bg-[#D6A84B] px-4 py-2 text-xs font-bold text-[#0A111F] hover:bg-[#F0D48A] disabled:opacity-50"
+              className="min-h-[44px] rounded-lg bg-[#10B981] px-4 py-2 text-xs font-bold text-[#0A111F] hover:bg-[#10B981] disabled:opacity-50"
             >
               {analyzing ? "Processando ZIPs CVM..." : "Analisar Cotas Diárias"}
             </button>
@@ -262,10 +262,10 @@ export function FundosInvestimentoView({ macro }: FundosInvestimentoViewProps) {
         </div>
 
         {/* Lista de Resultados Cadastrais */}
-        <div className="max-h-64 overflow-y-auto rounded-lg border border-[#1E2E4A]">
+        <div className="max-h-64 overflow-y-auto rounded-lg border border-[#334155]">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-[#1E2E4A] bg-[#0D1628] text-xs font-semibold text-[#94A3B8] uppercase">
+              <tr className="border-b border-[#334155] bg-[#0B1120] text-xs font-semibold text-[#94A3B8] uppercase">
                 <th className="px-3 py-2">CNPJ</th>
                 <th className="px-3 py-2">Denominação Social</th>
                 <th className="px-3 py-2">Classe</th>
@@ -274,11 +274,11 @@ export function FundosInvestimentoView({ macro }: FundosInvestimentoViewProps) {
                 <th className="px-3 py-2 text-right">Selecionar</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#1E2E4A]/60">
+            <tbody className="divide-y divide-[#334155]/60">
               {searchResults.map((f) => {
                 const isSel = selectedCnpjs.includes(f.cnpj);
                 return (
-                  <tr key={f.cnpj} className="hover:bg-[#17243E]/60">
+                  <tr key={f.cnpj} className="hover:bg-[#0B1120]/50">
                     <td className="px-3 py-2 font-mono text-xs tabular-nums text-[#94A3B8]">{f.cnpj}</td>
                     <td className="px-3 py-2 font-medium text-[#F1F5F9]">{f.denominacaoSocial}</td>
                     <td className="px-3 py-2 text-[#CBD5E1]">{f.classe}</td>
@@ -295,7 +295,7 @@ export function FundosInvestimentoView({ macro }: FundosInvestimentoViewProps) {
                         className={`inline-flex min-h-[38px] items-center gap-1 rounded px-3 py-1.5 text-xs font-semibold ${
                           isSel
                             ? "bg-[#22C55E]/20 text-[#4ADE80]"
-                            : "bg-[#14243D] text-[#F0D48A] hover:bg-[#D6A84B] hover:text-[#0A111F]"
+                            : "bg-[#1E293B] text-[#10B981] hover:bg-[#10B981] hover:text-[#0A111F]"
                         }`}
                       >
                         <Plus className="h-3.5 w-3.5" />
@@ -318,8 +318,8 @@ export function FundosInvestimentoView({ macro }: FundosInvestimentoViewProps) {
 
       {analysisData && (
         <>
-          <div className="rounded-xl border border-[#1E2E4A] bg-[#111C31] overflow-hidden">
-            <div className="border-b border-[#1E2E4A] px-5 py-3">
+          <div className="rounded-xl border border-[#334155] bg-[#1E293B] overflow-hidden">
+            <div className="border-b border-[#334155] px-5 py-3">
               <h2 className="font-['Plus_Jakarta_Sans'] text-sm font-semibold text-[#F1F5F9]">
                 Métricas Quantitativas de Risco e Retorno
               </h2>
@@ -327,7 +327,7 @@ export function FundosInvestimentoView({ macro }: FundosInvestimentoViewProps) {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-[#1E2E4A] bg-[#0D1628] text-xs font-semibold text-[#94A3B8] uppercase">
+                  <tr className="border-b border-[#334155] bg-[#0B1120] text-xs font-semibold text-[#94A3B8] uppercase">
                     <th className="px-4 py-3">Fundo</th>
                     <th className="px-4 py-3">Classe</th>
                     <th className="px-4 py-3 text-right">Retorno Período</th>
@@ -339,9 +339,9 @@ export function FundosInvestimentoView({ macro }: FundosInvestimentoViewProps) {
                     <th className="px-4 py-3 text-right">Cotistas</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#1E2E4A]/60">
+                <tbody className="divide-y divide-[#334155]/60">
                   {analysisData.analytics.map((a) => (
-                    <tr key={a.cnpj} className="hover:bg-[#17243E]/60">
+                    <tr key={a.cnpj} className="hover:bg-[#0B1120]/50">
                       <td className="px-4 py-3">
                         <div className="font-medium text-[#F1F5F9]">{a.nome}</div>
                         <div className="font-mono text-xs text-[#94A3B8]">{a.cnpj}</div>
@@ -388,7 +388,7 @@ export function FundosInvestimentoView({ macro }: FundosInvestimentoViewProps) {
               title="Evolução Normalizada das Cotas (Base 100) × CDI"
               subtitle="Comparação do desempenho acumulado real contra a taxa CDI oficial"
               data={base100Traces}
-              layout={{ yaxis: { title: { text: "Índice Base 100" }, gridcolor: "#1E2E4A" } }}
+              layout={{ yaxis: { title: { text: "Índice Base 100" }, gridcolor: "#334155" } }}
               source={analysisData.source}
               updatedAt={analysisData.fetchedAt}
               csvExport={{
@@ -406,8 +406,8 @@ export function FundosInvestimentoView({ macro }: FundosInvestimentoViewProps) {
               data={riskReturnData}
               layout={{
                 hovermode: "closest",
-                xaxis: { title: { text: "Volatilidade Anualizada (% a.a.)" }, gridcolor: "#1E2E4A" },
-                yaxis: { title: { text: "Retorno Anualizado (% a.a.)" }, gridcolor: "#1E2E4A" },
+                xaxis: { title: { text: "Volatilidade Anualizada (% a.a.)" }, gridcolor: "#334155" },
+                yaxis: { title: { text: "Retorno Anualizado (% a.a.)" }, gridcolor: "#334155" },
               }}
               source={analysisData.source}
               updatedAt={analysisData.fetchedAt}
