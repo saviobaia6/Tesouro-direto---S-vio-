@@ -18,6 +18,7 @@ interface PlotlyChartProps {
   source?: string;
   updatedAt?: string | null;
   csvExport?: CsvExportConfig;
+  emptyMessage?: string;
 }
 
 export function PlotlyChart({
@@ -29,6 +30,7 @@ export function PlotlyChart({
   source,
   updatedAt,
   csvExport,
+  emptyMessage,
 }: PlotlyChartProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
 
@@ -155,12 +157,21 @@ export function PlotlyChart({
         )}
       </div>
 
+      {data.length === 0 && emptyMessage ? (
+        <div
+          className="flex items-center justify-center rounded-lg border border-dashed border-[#1E2E4A] bg-[#0A111F]/60 px-4 py-8 text-center text-xs text-[#94A3B8]"
+          style={{ minHeight: `${Math.min(height, 220)}px` }}
+        >
+          {emptyMessage}
+        </div>
+      ) : null}
+
       <div
         ref={containerRef}
         role="img"
         aria-label={`Gráfico: ${title}`}
-        className="w-full"
-        style={{ minHeight: `${height}px` }}
+        className={data.length === 0 && emptyMessage ? "hidden" : "w-full"}
+        style={{ minHeight: data.length === 0 && emptyMessage ? undefined : `${height}px` }}
       />
 
       {(source || updatedAt) && (

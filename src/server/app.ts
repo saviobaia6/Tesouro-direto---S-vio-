@@ -6,7 +6,7 @@ import session from "express-session";
 import helmet from "helmet";
 import { getDb } from "./db.ts";
 import { logEvent } from "./logger.ts";
-import { attachRequestContext } from "./middleware/auth.ts";
+import { attachRequestContext, isHttpsRequest } from "./middleware/auth.ts";
 import { createApiRouter } from "./routes.ts";
 
 export interface CreateAppOptions {
@@ -32,14 +32,6 @@ function resolveSessionSecret(): string {
     }
   }
   return fallbackEphemeralSecret;
-}
-
-function isHttpsRequest(req: Request): boolean {
-  return (
-    req.secure ||
-    req.headers["x-forwarded-proto"] === "https" ||
-    process.env.FORCE_SECURE_COOKIE === "true"
-  );
 }
 
 export function createApp(options: CreateAppOptions = {}): express.Express {
@@ -72,6 +64,14 @@ export function createApp(options: CreateAppOptions = {}): express.Express {
       },
     })
   );
+
+  // Garante que express-session reconheça HTTPS atrás do proxy do Cloud Run / AI Studio iframe
+  app.use((req: Request, _res: Response, next: NextFunction) => {
+    if (isHttpsRequest(req) && !req.headers["x-forwarded-proto"]) {
+      req.headers["x-forwarded-proto"] = "https";
+    }
+    next();
+  });
 
   // Adiciona atributo Partitioned em cookies de sessão quando trafegados via HTTPS (iframe cross-site)
   app.use((req: Request, res: Response, next: NextFunction) => {
@@ -111,6 +111,7 @@ export function createApp(options: CreateAppOptions = {}): express.Express {
       name: "savio_cdi.sid",
       secret: resolveSessionSecret(),
       store,
+      proxy: true,
       resave: false,
       saveUninitialized: false,
       rolling: true,

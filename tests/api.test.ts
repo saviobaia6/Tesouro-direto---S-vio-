@@ -30,13 +30,16 @@ describe("API HTTP End-to-End (Autenticação, CSRF, Carteira, Backup e Módulo 
   let baseUrl = "";
   let prevDataDir: string | undefined;
   let prevGeminiKey: string | undefined;
+  let prevNodeEnv: string | undefined;
   let cookie = "";
   let csrfToken = "";
 
   before(async () => {
     prevDataDir = process.env.SAVIO_DATA_DIR;
     prevGeminiKey = process.env.GEMINI_API_KEY;
+    prevNodeEnv = process.env.NODE_ENV;
     process.env.SAVIO_DATA_DIR = tmpDir;
+    process.env.NODE_ENV = "test";
     delete process.env.GEMINI_API_KEY;
     closeDbForTesting();
 
@@ -66,6 +69,11 @@ describe("API HTTP End-to-End (Autenticação, CSRF, Carteira, Backup e Módulo 
     if (prevGeminiKey !== undefined) {
       process.env.GEMINI_API_KEY = prevGeminiKey;
     }
+    if (prevNodeEnv === undefined) {
+      delete process.env.NODE_ENV;
+    } else {
+      process.env.NODE_ENV = prevNodeEnv;
+    }
     fs.rmSync(tmpDir, { recursive: true, force: true });
   });
 
@@ -85,6 +93,24 @@ describe("API HTTP End-to-End (Autenticação, CSRF, Carteira, Backup e Módulo 
       const r = await fetch(`${baseUrl}${protectedPath}`);
       assert.equal(r.status, 401, `Esperado 401 em ${protectedPath}`);
     }
+
+    const iframeRes = await fetch(`${baseUrl}/api/auth/me`, {
+      headers: { Origin: "https://ais-dev-example.us-west1.run.app" },
+    });
+    const rawSetCookies =
+      typeof iframeRes.headers.getSetCookie === "function"
+        ? iframeRes.headers.getSetCookie()
+        : [iframeRes.headers.get("set-cookie") || ""];
+    const sidCookie = rawSetCookies.find((c) => c.startsWith("savio_cdi.sid=")) || "";
+    assert.ok(sidCookie.includes("Secure"), "Esperado atributo Secure no cookie HTTPS iframe");
+    assert.ok(
+      /SameSite=None/i.test(sidCookie),
+      "Esperado atributo SameSite=None no cookie HTTPS iframe"
+    );
+    assert.ok(
+      /Partitioned/i.test(sidCookie),
+      "Esperado atributo Partitioned no cookie HTTPS iframe"
+    );
   });
 
   it("executa setup do administrador inicial e exige token CSRF em mutações autenticadas", async () => {

@@ -94,9 +94,12 @@ describe("Módulo 11 — Notícias RSS, Classificação, Alertas Inteligentes e 
         taxaVendaManha: 13.62,
         puCompraManha: 850,
         puVendaManha: 845,
+        puBaseManha: 845,
         indexador: "PRE",
+        prazoDiasCorridos: 400,
+        prazoDiasUteis: 276,
+        prazoAnos: 1.1,
         taxaFormatada: "13,50% a.a.",
-        fonte: "Tesouro",
       },
       {
         tipoTitulo: "Tesouro IPCA+",
@@ -106,9 +109,12 @@ describe("Módulo 11 — Notícias RSS, Classificação, Alertas Inteligentes e 
         taxaVendaManha: 6.92,
         puCompraManha: 2200,
         puVendaManha: 2180,
+        puBaseManha: 2180,
         indexador: "IPCA",
+        prazoDiasCorridos: 3090,
+        prazoDiasUteis: 2133,
+        prazoAnos: 8.46,
         taxaFormatada: "IPCA + 6,80%",
-        fonte: "Tesouro",
       },
     ];
 

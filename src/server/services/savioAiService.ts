@@ -17,7 +17,7 @@ export class AiConfigurationError extends Error {
   }
 }
 
-function getAiClient(): GoogleGenAI {
+export function assertAiConfigured(): string {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey || apiKey === "MY_GEMINI_API_KEY") {
     throw new AiConfigurationError(
@@ -25,6 +25,11 @@ function getAiClient(): GoogleGenAI {
       503
     );
   }
+  return apiKey;
+}
+
+function getAiClient(): GoogleGenAI {
+  const apiKey = assertAiConfigured();
   return new GoogleGenAI({
     apiKey,
     httpOptions: {

@@ -59,12 +59,12 @@ describe("Conformidade WCAG 2.2 AA, Identidade SAVIO CDI e Restrições de UI", 
     assert.ok(html.includes("SAVIO CDI"));
 
     const appTsx = fs.readFileSync(path.join(root, "src", "App.tsx"), "utf-8");
-    assert.ok(appTsx.includes('href="#conteudo-principal"'));
-    assert.ok(appTsx.includes('id="conteudo-principal"'));
+    assert.ok(appTsx.includes('href="#main-content"'));
+    assert.ok(appTsx.includes('id="main-content"'));
 
-    const css = fs.readFileSync(path.join(root, "src", "index.css"), "utf-8");
-    assert.ok(css.includes("#0A111F"));
-    assert.ok(css.includes("#D6A84B"));
+    const css = fs.readFileSync(path.join(root, "src", "index.css"), "utf-8").toLowerCase();
+    assert.ok(css.includes("#0a111f"));
+    assert.ok(css.includes("#d6a84b"));
     assert.ok(css.includes("tabular-nums"));
     assert.ok(css.includes("prefers-reduced-motion"));
   });

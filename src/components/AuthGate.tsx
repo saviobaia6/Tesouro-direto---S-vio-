@@ -18,6 +18,8 @@ export function AuthGate({
     authenticated,
     needsSetup,
     loading,
+    sessionError,
+    clearSessionError,
     login,
     setupAdmin,
     register,
@@ -61,6 +63,7 @@ export function AuthGate({
     e.preventDefault();
     setSubmitting(true);
     setError(null);
+    clearSessionError();
     const res = await login(email, password);
     if (!res.ok) setError(res.error || "Credenciais inválidas.");
     setSubmitting(false);
@@ -118,12 +121,12 @@ export function AuthGate({
           </div>
         </div>
 
-        {error && (
+        {(error || sessionError) && (
           <div
             role="alert"
             className="rounded-lg border border-[#F87171]/40 bg-[#DC2626]/15 px-4 py-3 text-sm text-[#FCA5A5]"
           >
-            {error}
+            {error || sessionError}
           </div>
         )}
 

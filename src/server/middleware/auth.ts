@@ -42,6 +42,38 @@ export function getClientIp(req: Request): string {
   return req.ip || req.socket.remoteAddress || "unknown";
 }
 
+export function isHttpsRequest(req: Request): boolean {
+  if (process.env.FORCE_SECURE_COOKIE === "true") return true;
+  if (req.secure) return true;
+
+  const xfp = String(req.headers["x-forwarded-proto"] || "").toLowerCase();
+  if (xfp.includes("https")) return true;
+
+  const origin = String(req.headers.origin || "").toLowerCase();
+  const referer = String(req.headers.referer || "").toLowerCase();
+  if (origin.startsWith("https://") || referer.startsWith("https://")) return true;
+
+  const host = String(req.headers["x-forwarded-host"] || req.headers.host || "").toLowerCase();
+  if (host.includes(".run.app")) return true;
+
+  const explicitLocalHttp =
+    origin.startsWith("http://localhost") ||
+    origin.startsWith("http://127.0.0.1") ||
+    referer.startsWith("http://localhost") ||
+    referer.startsWith("http://127.0.0.1");
+
+  if (
+    !explicitLocalHttp &&
+    process.env.NODE_ENV !== "test" &&
+    (Boolean(process.env.K_SERVICE) ||
+      String(process.env.APP_URL || "").toLowerCase().startsWith("https://"))
+  ) {
+    return true;
+  }
+
+  return false;
+}
+
 function isOriginAllowed(req: Request): boolean {
   const origin = req.headers.origin;
   if (!origin) return true; // Same-origin or non-browser client without Origin
@@ -60,6 +92,13 @@ function isOriginAllowed(req: Request): boolean {
       } catch {
         // Ignore malformed APP_URL
       }
+    }
+    if (
+      Boolean(process.env.K_SERVICE) &&
+      parsedOrigin.protocol === "https:" &&
+      parsedOrigin.hostname.endsWith(".run.app")
+    ) {
+      return true;
     }
     // Permitir localhost/127.0.0.1 em desenvolvimento local
     if (

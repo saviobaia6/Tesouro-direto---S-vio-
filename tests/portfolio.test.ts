@@ -28,6 +28,7 @@ describe("Isolamento de Dados por Usuário e Séries Determinísticas da Carteir
   let server: http.Server;
   let baseUrl = "";
   let prevDataDir: string | undefined;
+  let prevNodeEnv: string | undefined;
 
   let cookieA = "";
   let csrfA = "";
@@ -36,7 +37,9 @@ describe("Isolamento de Dados por Usuário e Séries Determinísticas da Carteir
 
   before(async () => {
     prevDataDir = process.env.SAVIO_DATA_DIR;
+    prevNodeEnv = process.env.NODE_ENV;
     process.env.SAVIO_DATA_DIR = tmpDir;
+    process.env.NODE_ENV = "test";
     closeDbForTesting();
 
     const app = createApp({
@@ -85,6 +88,11 @@ describe("Isolamento de Dados por Usuário e Séries Determinísticas da Carteir
       delete process.env.SAVIO_DATA_DIR;
     } else {
       process.env.SAVIO_DATA_DIR = prevDataDir;
+    }
+    if (prevNodeEnv === undefined) {
+      delete process.env.NODE_ENV;
+    } else {
+      process.env.NODE_ENV = prevNodeEnv;
     }
     fs.rmSync(tmpDir, { recursive: true, force: true });
   });

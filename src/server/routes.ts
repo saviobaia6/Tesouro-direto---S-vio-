@@ -33,6 +33,7 @@ import { getRecentLogs, logEvent } from "./logger.ts";
 import {
   ensureCsrfToken,
   getClientIp,
+  isHttpsRequest,
   requireAdmin,
   requireAuth,
   verifyCsrf,
@@ -48,6 +49,7 @@ import {
   AiConfigurationError,
   analyzeNewsWithAi,
   askSavioChat,
+  assertAiConfigured,
   generateDailyBulletinWithAi,
 } from "./services/savioAiService.ts";
 import {
@@ -191,7 +193,7 @@ const portfolioTransactionSchema = z.object({
 
 const restoreBackupSchema = z.object({
   confirmReplace: z.literal(true, {
-    errorMap: () => ({ message: "Confirmação explícita obrigatória para restauração destrutiva." }),
+    message: "Confirmação explícita obrigatória para restauração destrutiva.",
   }),
   checksumSha256: z.string().length(64).optional(),
   assets: z
@@ -214,7 +216,7 @@ const restoreBackupSchema = z.object({
       })
     )
     .max(5000),
-  settings: z.record(z.string().max(80)).optional(),
+  settings: z.record(z.string(), z.string().max(80)).optional(),
 });
 
 const settingsSchema = z.object({
@@ -271,10 +273,7 @@ const aiChatSchema = z.object({
 });
 
 function setSessionCookieSecurity(req: Request): void {
-  const isHttps =
-    req.secure ||
-    req.headers["x-forwarded-proto"] === "https" ||
-    process.env.NODE_ENV === "production";
+  const isHttps = isHttpsRequest(req);
   req.session.cookie.httpOnly = true;
   req.session.cookie.secure = isHttps;
   req.session.cookie.sameSite = isHttps ? "none" : "lax";
@@ -2267,6 +2266,12 @@ export function createApiRouter(options?: { disableRateLimit?: boolean }): Route
       const enriched = comparison
         .map((c) => ({
           ...c,
+          taxaInformadaFormatada: `${c.taxaEfetivaAnualPct.toFixed(2).replace(".", ",")}% a.a.`,
+          valorBrutoFinal: c.resultadoBruto,
+          impostoIR: c.impostoRenda,
+          taxaCustodiaB3: c.custodiaETaxas,
+          valorLiquidoFinal: c.resultadoLiquido,
+          rentabilidadeRealPct: c.ganhoRealPct,
           risk: metaMap.get(c.id)?.risk ?? "Mercado",
           liquidity: metaMap.get(c.id)?.liquidity ?? "Conforme ativo",
           source: metaMap.get(c.id)?.source ?? "BCB / Tesouro",
@@ -2438,6 +2443,7 @@ export function createApiRouter(options?: { disableRateLimit?: boolean }): Route
     }
 
     try {
+      assertAiConfigured();
       const [macro, tesouro, newsData] = await Promise.all([
         getBcbMacroIndicators(false).catch(() => null),
         getTesouroOffers(false).catch(() => null),
@@ -2473,6 +2479,7 @@ export function createApiRouter(options?: { disableRateLimit?: boolean }): Route
 
   router.post("/market-hub/ai/daily-bulletin", aiLimiter, async (req: Request, res: Response) => {
     try {
+      assertAiConfigured();
       const [macro, tesouro, newsData, pubsData] = await Promise.all([
         getBcbMacroIndicators(false).catch(() => null),
         getTesouroOffers(false).catch(() => null),
@@ -2513,6 +2520,7 @@ export function createApiRouter(options?: { disableRateLimit?: boolean }): Route
     }
 
     try {
+      assertAiConfigured();
       const [macro, tesouro, newsData, pubsData] = await Promise.all([
         getBcbMacroIndicators(false).catch(() => null),
         getTesouroOffers(false).catch(() => null),

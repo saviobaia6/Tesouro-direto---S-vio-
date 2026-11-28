@@ -15,6 +15,8 @@ interface AuthContextValue {
   authenticated: boolean;
   needsSetup: boolean;
   loading: boolean;
+  sessionError: string | null;
+  clearSessionError: () => void;
   refreshAuth: () => Promise<void>;
   login: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
   setupAdmin: (params: {
@@ -43,8 +45,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [needsSetup, setNeedsSetup] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [sessionError, setSessionError] = useState<string | null>(null);
   // Token CSRF mantido exclusivamente em memória (nunca em localStorage/sessionStorage)
   const csrfTokenRef = useRef<string>("");
+
+  const clearSessionError = useCallback(() => setSessionError(null), []);
 
   const refreshAuth = useCallback(async () => {
     try {
@@ -97,6 +102,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       });
       if (res.status === 401) {
         setUser(null);
+        setSessionError(
+          "Sua sessão expirou ou o navegador bloqueou o cookie de sessão. Entre novamente (verifique se cookies estão permitidos para este domínio)."
+        );
       }
       return res;
     },
@@ -104,6 +112,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const login = useCallback(async (email: string, password: string) => {
+    setSessionError(null);
     const res = await fetch("/api/auth/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -206,6 +215,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       authenticated: Boolean(user),
       needsSetup,
       loading,
+      sessionError,
+      clearSessionError,
       refreshAuth,
       login,
       setupAdmin,
@@ -219,6 +230,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       needsSetup,
       loading,
+      sessionError,
+      clearSessionError,
       refreshAuth,
       login,
       setupAdmin,
