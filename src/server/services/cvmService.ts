@@ -5,6 +5,7 @@ import type { CvmFundAnalytics, CvmFundCadastro } from "../../types/finance.ts";
 import { getDataDir, getDb, recordCacheMeta } from "../db.ts";
 import { logEvent } from "../logger.ts";
 import { getBcbMacroIndicators } from "./bcbService.ts";
+import { fetchWithRetry } from "./httpClient.ts";
 
 const CVM_CAD_URL = "https://dados.cvm.gov.br/dados/FI/CAD/DADOS/cad_fi.csv";
 const CVM_INF_DIARIO_BASE = "https://dados.cvm.gov.br/dados/FI/DOC/INF_DIARIO/DADOS";
@@ -30,22 +31,17 @@ export function normalizeCnpj(cnpj: string): string {
 }
 
 async function fetchBuffer(url: string, timeoutMs = 45_000): Promise<Buffer> {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const res = await fetch(url, {
-      signal: controller.signal,
-      headers: {
-        "User-Agent": "RadarDeInvestimentos/2.0 (dados-abertos-cvm)",
-      },
-    });
-    if (!res.ok) {
-      throw new Error(`HTTP ${res.status} ao acessar ${url}`);
-    }
-    return Buffer.from(await res.arrayBuffer());
-  } finally {
-    clearTimeout(timeout);
+  const res = await fetchWithRetry(url, "cvm", {
+    timeoutMs,
+    maxRetries: 2,
+    headers: {
+      "User-Agent": "SavioCDI/2.0 (dados-abertos-cvm)",
+    },
+  });
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status} ao acessar ${url}`);
   }
+  return Buffer.from(await res.arrayBuffer());
 }
 
 export async function ensureCvmCadastro(forceRefresh = false): Promise<CvmFundCadastro[]> {

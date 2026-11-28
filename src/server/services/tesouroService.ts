@@ -4,6 +4,7 @@ import type { TesouroHistoryPoint, TesouroTitleOffer } from "../../types/finance
 import { getDataDir, getDb, recordCacheMeta } from "../db.ts";
 import { logEvent } from "../logger.ts";
 import { diffCalendarDays, estimateBusinessDays } from "../finance/taxAndCustody.ts";
+import { fetchWithRetry } from "./httpClient.ts";
 
 export const TESOURO_TRANSPARENTE_CSV_URL =
   "https://www.tesourotransparente.gov.br/ckan/dataset/df56aa42-484a-4a59-8184-7676580c81e3/resource/796d2059-14e9-44e3-80c9-2d9e30b405c1/download/precotaxatesourodireto.csv";
@@ -150,23 +151,15 @@ function getCacheFilePath(): string {
 }
 
 async function fetchLiveTesouroCsv(): Promise<string> {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 35_000);
-  try {
-    const res = await fetch(TESOURO_TRANSPARENTE_CSV_URL, {
-      signal: controller.signal,
-      headers: {
-        "User-Agent": "RadarDeInvestimentos/2.0 (dados-oficiais-ckan)",
-      },
-    });
-    if (!res.ok) {
-      throw new Error(`HTTP ${res.status} ao acessar Tesouro Transparente`);
-    }
-    const buf = Buffer.from(await res.arrayBuffer());
-    return buf.toString("latin1");
-  } finally {
-    clearTimeout(timeout);
+  const res = await fetchWithRetry(TESOURO_TRANSPARENTE_CSV_URL, "tesouro", {
+    timeoutMs: 35_000,
+    maxRetries: 2,
+  });
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status} ao acessar Tesouro Transparente`);
   }
+  const buf = Buffer.from(await res.arrayBuffer());
+  return buf.toString("latin1");
 }
 
 export async function ensureTesouroStore(forceRefresh = false): Promise<ParsedTesouroStore> {

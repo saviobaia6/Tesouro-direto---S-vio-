@@ -2,5 +2,5 @@
   "name": "Remix Radar de Investimentos",
   "description": "Plataforma de análise financeira brasileira integrada ao Tesouro Transparente, Banco Central do Brasil (BCB SGS) e CVM para renda fixa, marcação a mercado, simulação tributária, comparação de ativos e fundos de investimento.",
   "requestFramePermissions": [],
-  "majorCapabilities": []
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

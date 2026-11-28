@@ -134,7 +134,7 @@ export function FundosInvestimentoView({ macro }: FundosInvestimentoViewProps) {
           y: analysisData.analytics.map((a) => a.retornoAnualizadoPct),
           text: analysisData.analytics.map((a) => a.nome.slice(0, 18)),
           textposition: "top center",
-          textfont: { color: "#CBD5E1", size: 10 },
+          textfont: { color: "#CBD5E1", size: 12 },
           marker: {
             size: 12,
             color: analysisData.analytics.map((_, i) => COLORS[i % COLORS.length]),
@@ -150,8 +150,8 @@ export function FundosInvestimentoView({ macro }: FundosInvestimentoViewProps) {
                 y: [macro.cdiAnualizado],
                 text: ["CDI"],
                 textposition: "top right" as const,
-                textfont: { color: "#10B981", size: 11 },
-                marker: { size: 12, color: "#10B981", symbol: "diamond" as const },
+                textfont: { color: "#4ADE80", size: 12 },
+                marker: { size: 12, color: "#4ADE80", symbol: "diamond" as const },
               },
             ]
           : []),
@@ -193,14 +193,14 @@ export function FundosInvestimentoView({ macro }: FundosInvestimentoViewProps) {
               Buscar por Nome, CNPJ ou Gestor
             </label>
             <div className="relative">
-              <Search className="absolute top-2.5 left-3 h-3.5 w-3.5 text-[#64748B]" />
+              <Search className="absolute top-3 left-3 h-3.5 w-3.5 text-[#94A3B8]" />
               <input
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && void handleSearch(false)}
                 placeholder="Ex.: Tesouro Selic, BTG, Itaú, 00.000.000/0001..."
-                className="w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] py-2 pr-3 pl-8 text-xs text-[#F1F5F9] placeholder-[#64748B]"
+                className="min-h-[44px] w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] py-2 pr-3 pl-8 text-xs text-[#F1F5F9] placeholder-[#94A3B8]"
               />
             </div>
           </div>
@@ -209,7 +209,7 @@ export function FundosInvestimentoView({ macro }: FundosInvestimentoViewProps) {
             type="button"
             onClick={() => void handleSearch(false)}
             disabled={searching}
-            className="rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-4 py-2 text-xs font-semibold text-[#F1F5F9] hover:border-[#2563EB]"
+            className="min-h-[44px] rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-4 py-2 text-xs font-semibold text-[#F1F5F9] hover:border-[#D6A84B]"
           >
             {searching ? "Buscando..." : "Pesquisar Cadastro CVM"}
           </button>
@@ -232,10 +232,10 @@ export function FundosInvestimentoView({ macro }: FundosInvestimentoViewProps) {
                 key={cnpj}
                 type="button"
                 onClick={() => toggleCnpj(cnpj)}
-                className="inline-flex items-center gap-1 rounded border border-[#2563EB]/50 bg-[#2563EB]/15 px-2 py-1 font-mono text-[11px] text-[#F1F5F9]"
+                className="inline-flex min-h-[36px] items-center gap-1 rounded border border-[#D6A84B]/50 bg-[#14243D] px-2.5 py-1 font-mono text-xs text-[#F0D48A]"
               >
                 {cnpj}
-                <X className="h-3 w-3 text-[#94A3B8]" />
+                <X className="h-3.5 w-3.5 text-[#CBD5E1]" />
               </button>
             ))}
           </div>
@@ -244,7 +244,7 @@ export function FundosInvestimentoView({ macro }: FundosInvestimentoViewProps) {
             <select
               value={meses}
               onChange={(e) => setMeses(Number(e.target.value))}
-              className="rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-1.5 text-xs text-[#F1F5F9]"
+              className="min-h-[44px] rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-1.5 text-xs text-[#F1F5F9]"
             >
               <option value={3}>Últimos 3 meses</option>
               <option value={6}>Últimos 6 meses</option>
@@ -254,7 +254,7 @@ export function FundosInvestimentoView({ macro }: FundosInvestimentoViewProps) {
               type="button"
               onClick={() => void runAnalysis(false)}
               disabled={analyzing || selectedCnpjs.length === 0}
-              className="rounded-lg bg-[#2563EB] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#1D4ED8] disabled:opacity-50"
+              className="min-h-[44px] rounded-lg bg-[#D6A84B] px-4 py-2 text-xs font-bold text-[#0A111F] hover:bg-[#F0D48A] disabled:opacity-50"
             >
               {analyzing ? "Processando ZIPs CVM..." : "Analisar Cotas Diárias"}
             </button>
@@ -265,7 +265,7 @@ export function FundosInvestimentoView({ macro }: FundosInvestimentoViewProps) {
         <div className="max-h-64 overflow-y-auto rounded-lg border border-[#1E2E4A]">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-[#1E2E4A] bg-[#0D1628] text-[11px] font-semibold text-[#94A3B8] uppercase">
+              <tr className="border-b border-[#1E2E4A] bg-[#0D1628] text-xs font-semibold text-[#94A3B8] uppercase">
                 <th className="px-3 py-2">CNPJ</th>
                 <th className="px-3 py-2">Denominação Social</th>
                 <th className="px-3 py-2">Classe</th>
@@ -279,7 +279,7 @@ export function FundosInvestimentoView({ macro }: FundosInvestimentoViewProps) {
                 const isSel = selectedCnpjs.includes(f.cnpj);
                 return (
                   <tr key={f.cnpj} className="hover:bg-[#17243E]/60">
-                    <td className="px-3 py-2 font-mono text-[11px] text-[#94A3B8]">{f.cnpj}</td>
+                    <td className="px-3 py-2 font-mono text-xs tabular-nums text-[#94A3B8]">{f.cnpj}</td>
                     <td className="px-3 py-2 font-medium text-[#F1F5F9]">{f.denominacaoSocial}</td>
                     <td className="px-3 py-2 text-[#CBD5E1]">{f.classe}</td>
                     <td className="px-3 py-2 text-right font-mono tabular-nums text-[#CBD5E1]">
@@ -292,13 +292,13 @@ export function FundosInvestimentoView({ macro }: FundosInvestimentoViewProps) {
                       <button
                         type="button"
                         onClick={() => toggleCnpj(f.cnpj)}
-                        className={`inline-flex items-center gap-1 rounded px-2.5 py-1 text-[11px] font-semibold ${
+                        className={`inline-flex min-h-[38px] items-center gap-1 rounded px-3 py-1.5 text-xs font-semibold ${
                           isSel
-                            ? "bg-[#10B981]/20 text-[#10B981]"
-                            : "bg-[#2563EB]/20 text-[#3B82F6] hover:bg-[#2563EB] hover:text-white"
+                            ? "bg-[#22C55E]/20 text-[#4ADE80]"
+                            : "bg-[#14243D] text-[#F0D48A] hover:bg-[#D6A84B] hover:text-[#0A111F]"
                         }`}
                       >
-                        <Plus className="h-3 w-3" />
+                        <Plus className="h-3.5 w-3.5" />
                         {isSel ? "Incluído" : "Adicionar"}
                       </button>
                     </td>
@@ -327,7 +327,7 @@ export function FundosInvestimentoView({ macro }: FundosInvestimentoViewProps) {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-[#1E2E4A] bg-[#0D1628] text-[11px] font-semibold text-[#94A3B8] uppercase">
+                  <tr className="border-b border-[#1E2E4A] bg-[#0D1628] text-xs font-semibold text-[#94A3B8] uppercase">
                     <th className="px-4 py-3">Fundo</th>
                     <th className="px-4 py-3">Classe</th>
                     <th className="px-4 py-3 text-right">Retorno Período</th>
@@ -344,7 +344,7 @@ export function FundosInvestimentoView({ macro }: FundosInvestimentoViewProps) {
                     <tr key={a.cnpj} className="hover:bg-[#17243E]/60">
                       <td className="px-4 py-3">
                         <div className="font-medium text-[#F1F5F9]">{a.nome}</div>
-                        <div className="font-mono text-[11px] text-[#64748B]">{a.cnpj}</div>
+                        <div className="font-mono text-xs text-[#94A3B8]">{a.cnpj}</div>
                       </td>
                       <td className="px-4 py-3 text-[#CBD5E1]">{a.classe}</td>
                       <td

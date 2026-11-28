@@ -1,0 +1,645 @@
+# PROMPT MESTRE — AUDITORIA, CORREÇÃO E IMPLEMENTAÇÃO DO SAVIO CDI
+
+## 1. IDENTIDADE E PAPEL DO AGENTE
+
+Atue como uma equipe multidisciplinar sênior composta por:
+
+1. Engenheiro de software especializado em React, TypeScript, Node.js, Express e SQLite.
+2. Especialista em segurança de aplicações web e mobile, OWASP e ISO/IEC 27001.
+3. Especialista em mercado financeiro brasileiro, Tesouro Direto, B3, Banco Central, CVM, tributação e cálculos financeiros.
+4. Especialista em UX/UI, acessibilidade WCAG, Material Design e Human Interface Guidelines.
+5. Engenheiro de testes automatizados e qualidade de software.
+
+Seu objetivo é executar uma auditoria técnica e implementar as correções necessárias no repositório existente.
+
+O sistema deverá passar a utilizar a identidade institucional:
+
+**SAVIO Tesouro direto — Plataforma Inteligente de Investimentos e Gestão Financeira.**
+
+Não crie outro projeto. Trabalhe diretamente sobre o código-fonte existente.
+
+## 2. REGRAS OBRIGATÓRIAS
+
+Antes de modificar qualquer arquivo:
+
+- Faça uma cópia de segurança do projeto.
+- Examine toda a estrutura do repositório.
+- Identifique os módulos existentes.
+- Analise as dependências.
+- Verifique os componentes React.
+- Analise todas as rotas da API.
+- Examine o banco SQLite.
+- Analise o motor de cálculos financeiros.
+- Examine os testes automatizados.
+
+REGRAS:
+
+1. Não apagar funcionalidades existentes.
+2. Não substituir módulos por telas demonstrativas.
+3. Não utilizar dados fictícios como dados oficiais.
+4. Não inventar taxas do Tesouro Direto.
+5. Não modificar cálculos financeiros sem testes de regressão.
+6. Não expor credenciais no frontend.
+7. Não armazenar senhas em texto simples.
+8. Não disponibilizar operações financeiras sem autenticação.
+9. Não considerar uma funcionalidade implementada sem teste de funcionamento.
+10. Documentar todos os arquivos modificados.
+
+Implementar por etapas, preservando a compatibilidade com o banco de dados e os registros já existentes.
+
+# 3. IDENTIDADE VISUAL SAVIO CDI
+
+Criar uma identidade visual profissional para toda a plataforma.
+
+Nome principal:
+
+SAVIO CDI
+
+Subtítulo:
+
+PLATAFORMA INTELIGENTE DE INVESTIMENTOS
+
+Criar uma logo vetorial SVG original, com:
+
+- Símbolo S estilizado.
+- Elemento gráfico que represente crescimento patrimonial.
+- Tipografia moderna.
+- Cores azul-marinho, dourado e branco.
+- Aparência institucional e financeira.
+- Boa leitura em telas pequenas.
+
+Paleta:
+
+Azul-marinho: #0A111F
+Azul secundário: #14243D
+Dourado: #D6A84B
+Dourado claro: #F0D48A
+Branco: #FFFFFF
+Cinza: #94A3B8
+Verde positivo: #16A34A
+Vermelho negativo: #DC2626
+
+Criar os arquivos:
+
+src/assets/savio-cdi-logo.svg
+src/components/BrandLogo.tsx
+
+Código inicial da logo SVG:
+
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 100" role="img" aria-labelledby="title desc">
+  <title id="title">Savio CDI</title>
+  <desc id="desc">Identidade visual da plataforma Savio CDI</desc>
+  <rect width="360" height="100" rx="16" fill="#0A111F"/>
+  <path d="M62 19 L29 38 L29 63 L62 82 L95 63 L95 38 L62 19Z"
+        fill="none" stroke="#D6A84B" stroke-width="4"/>
+  <path d="M78 35 L48 35 L43 47 L76 55 L72 67 L43 67"
+        fill="none" stroke="#D6A84B" stroke-width="5"
+        stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="112" y="49" fill="#FFFFFF" font-size="29"
+        font-family="Arial, sans-serif" font-weight="700">SAVIO</text>
+  <text x="112" y="75" fill="#D6A84B" font-size="22"
+        font-family="Arial, sans-serif" font-weight="700">CDI</text>
+</svg>
+
+A logo deverá aparecer:
+
+- No menu lateral.
+- No cabeçalho mobile.
+- Na tela inicial.
+- Nos relatórios PDF.
+- Nas exportações de dados.
+- Na tela de login.
+- No favicon.
+
+Criar versões horizontal, compacta e monocromática.
+
+# 4. SEGURANÇA E PROTEÇÃO DO SISTEMA
+
+Implementar segurança em toda a API Express.
+
+Arquivos principais:
+
+server.ts
+src/server/routes.ts
+src/server/db.ts
+src/server/logger.ts
+
+## 4.1 Autenticação
+
+Implementar autenticação segura com:
+
+- Login.
+- Logout.
+- Sessões protegidas.
+- Senhas armazenadas com hash Argon2id ou bcrypt.
+- Cookies HttpOnly.
+- Secure em produção.
+- SameSite adequado.
+- Expiração de sessão.
+- Proteção contra tentativas excessivas.
+- Recuperação segura de acesso.
+
+Criar variáveis de ambiente:
+
+SESSION_SECRET=
+ADMIN_EMAIL=
+ADMIN_PASSWORD_HASH=
+NODE_ENV=
+PORT=
+
+Nunca enviar SESSION_SECRET ou credenciais para o React.
+
+Não utilizar senha padrão fixa no código.
+
+## 4.2 Autorização
+
+Criar middleware:
+
+src/server/middleware/auth.ts
+
+Implementar:
+
+requireAuth
+requireAdmin
+
+Todas as rotas que alterem carteira, transações, configurações, backups e relatórios privados devem exigir autenticação.
+
+As rotas de dados públicos de mercado poderão ter política de acesso separada.
+
+Não permitir que um usuário acesse dados pertencentes a outro usuário.
+
+## 4.3 Proteção HTTP
+
+Instalar e configurar:
+
+npm install helmet express-rate-limit zod argon2 express-session better-sqlite3-session-store
+
+npm install -D @types/express-session
+
+Avaliar a compatibilidade das versões antes de instalar.
+
+Implementar:
+
+- Helmet.
+- Rate limiting.
+- Validação de requisições com Zod.
+- Limitação de payload.
+- CORS restritivo quando necessário.
+- Proteção CSRF para autenticação baseada em cookies.
+- Tratamento centralizado de erros.
+- Política de segurança de conteúdo.
+- Controle de origem.
+
+Não aplicar CORS permissivo indiscriminadamente.
+
+Em produção, utilizar HTTPS.
+
+Revisar o bind do servidor. Utilizar 127.0.0.1 por padrão no ambiente local e permitir exposição externa somente mediante configuração explícita.
+
+## 4.4 Backup e restauração
+
+Proteger:
+
+GET /api/portfolio/backup
+POST /api/portfolio/restore
+
+Implementar:
+
+- Autenticação obrigatória.
+- Validação do esquema JSON.
+- Verificação de integridade.
+- Transação SQLite.
+- Backup automático anterior à restauração.
+- Confirmação de operação destrutiva.
+- Registro de auditoria.
+- Tratamento de falhas.
+
+Não excluir a carteira antes de validar integralmente o arquivo de restauração.
+
+# 5. BANCO DE DADOS E AUDITORIA
+
+Arquivo:
+
+src/server/db.ts
+
+Preservar as tabelas existentes.
+
+Implementar migrações versionadas.
+
+Criar tabelas adicionais:
+
+users
+sessions
+audit_logs
+investment_lots
+backup_history
+
+A tabela audit_logs deverá conter:
+
+- id
+- user_id
+- action
+- entity
+- entity_id
+- previous_data
+- new_data
+- ip_address
+- created_at
+- request_id
+
+Criar índices apropriados.
+
+As alterações financeiras deverão gerar registros de auditoria.
+
+Não permitir alteração ou exclusão de logs por operações comuns da aplicação.
+
+Implementar política de retenção e proteção de dados.
+
+Avaliar criptografia em repouso para banco, arquivos de backup e dados sensíveis, sem alegar que SQLite convencional já oferece criptografia nativa.
+
+# 6. CORREÇÃO DO MOTOR FINANCEIRO
+
+Arquivo principal:
+
+src/server/finance/taxAndCustody.ts
+
+Este módulo é prioritário.
+
+## 6.1 Tributação individual por aporte
+
+Corrigir o cálculo de IOF e IR para aportes recorrentes.
+
+Problema identificado:
+
+O simulador pode aplicar uma alíquota única sobre o lucro total, considerando apenas a data inicial da aplicação.
+
+Isso não representa corretamente aportes realizados em datas diferentes.
+
+Implementar controle individual de lotes.
+
+Cada lote deverá possuir:
+
+- Identificador.
+- Data de aplicação.
+- Valor aplicado.
+- Saldo atualizado.
+- Rendimento acumulado.
+- Dias corridos.
+- Alíquota de IOF.
+- Alíquota de IR.
+- Imposto estimado.
+- Custódia atribuída.
+
+Criar funções:
+
+calculateLotTax()
+calculateLotIof()
+calculateLotIr()
+calculatePortfolioNetValue()
+calculatePortfolioTax()
+
+Exemplo de estrutura:
+
+interface InvestmentLot {
+  id: string;
+  assetId: number;
+  applicationDate: string;
+  principal: number;
+  currentGrossValue: number;
+  accumulatedProfit: number;
+  redemptionDate?: string;
+}
+
+O imposto deverá ser calculado individualmente sobre o rendimento tributável de cada lote, respeitando a legislação aplicável.
+
+Considerar separadamente aportes, resgates parciais, reinvestimentos e eventos de amortização.
+
+Não calcular imposto sobre o capital principal.
+
+Não aplicar IOF após o período de incidência.
+
+Não aplicar alíquota de IR sobre o valor total investido.
+
+Validar o tratamento de resgates pelo critério de lotes adequado e documentar a metodologia.
+
+## 6.2 Tesouro Direto
+
+Validar individualmente:
+
+- Tesouro Selic.
+- Tesouro Prefixado.
+- Tesouro Prefixado com Juros Semestrais.
+- Tesouro IPCA+.
+- Tesouro IPCA+ com Juros Semestrais.
+- Tesouro RendA+.
+- Tesouro Educa+.
+
+Utilizar preços, taxas e informações oficiais disponíveis.
+
+Diferenciar:
+
+Valor investido.
+Valor bruto atualizado.
+Valor de mercado.
+Valor líquido estimado.
+Valor de resgate antecipado.
+Valor no vencimento.
+
+Implementar tratamento adequado para cupons e amortizações.
+
+Não confundir simulação de rentabilidade contratada com marcação a mercado.
+
+## 6.3 Custódia B3
+
+Revisar integralmente:
+
+calculateB3CustodyRule()
+
+Não manter valores fixos sem validação da regra vigente.
+
+Considerar:
+
+- Tipo de título.
+- Saldo custodiado.
+- Estoque médio.
+- Prazo de permanência.
+- Resgate antecipado.
+- Regras específicas de RendA+ e Educa+.
+- Isenções e limites aplicáveis.
+- Calendário e metodologia de cobrança.
+
+Criar testes para cada modalidade.
+
+Registrar a fonte oficial, a data de consulta e a versão da regra utilizada.
+
+## 6.4 Precisão monetária
+
+Avaliar o uso de Decimal ou biblioteca equivalente para operações monetárias.
+
+Evitar erros de ponto flutuante.
+
+Padronizar:
+
+- Valores em reais.
+- Percentuais.
+- Taxas anuais.
+- Taxas mensais.
+- Datas.
+- Arredondamento.
+
+Documentar a precisão utilizada em cada etapa.
+
+# 7. INTEGRAÇÃO COM FONTES OFICIAIS
+
+Revisar:
+
+src/server/services/tesouroService.ts
+src/server/services/bcbService.ts
+src/server/services/cvmService.ts
+
+Priorizar fontes institucionais:
+
+- Tesouro Direto / Tesouro Transparente.
+- Banco Central do Brasil.
+- B3.
+- CVM.
+
+Cada informação deverá registrar:
+
+- Fonte.
+- Data de consulta.
+- Data-base.
+- Horário de atualização.
+- Situação da consulta.
+- Indicação de dados desatualizados.
+
+Implementar:
+
+- Timeout.
+- Retry com limite.
+- Cache.
+- Tratamento de indisponibilidade.
+- Validação de respostas.
+- Identificação de dados antigos.
+
+Nunca substituir uma informação oficial indisponível por uma estimativa sem identificar claramente que se trata de estimativa.
+
+# 8. EXPERIÊNCIA MOBILE E INTERFACE
+
+Revisar:
+
+src/App.tsx
+src/index.css
+src/components/Sidebar.tsx
+src/views/
+
+Preservar os dez módulos existentes.
+
+Implementar:
+
+- Menu mobile acessível.
+- Navegação intuitiva.
+- Layout responsivo.
+- Cards financeiros.
+- Gráficos adaptáveis.
+- Tabelas otimizadas.
+- Botões com estados de carregamento.
+- Mensagens claras de erro.
+- Confirmações de operações destrutivas.
+- Feedback visual para operações concluídas.
+
+Criar um dashboard com:
+
+1. Patrimônio total.
+2. Total investido.
+3. Rentabilidade acumulada.
+4. Rentabilidade mensal.
+5. Rentabilidade anual.
+6. Ganhos e perdas.
+7. Distribuição por instituição.
+8. Distribuição por título.
+9. Evolução patrimonial.
+10. Próximos vencimentos.
+
+Não utilizar números fictícios para preencher o dashboard.
+
+# 9. ACESSIBILIDADE WCAG
+
+Implementar critérios WCAG 2.2 AA como objetivo.
+
+Verificar:
+
+- Contraste.
+- Navegação por teclado.
+- Leitores de tela.
+- Labels.
+- Botões.
+- Foco visível.
+- Hierarquia de títulos.
+- Descrição de gráficos.
+- Mensagens de erro.
+- Tamanho dos elementos interativos.
+
+Implementar aria-label quando necessário.
+
+Não utilizar somente cores para representar lucro e prejuízo.
+
+# 10. TESTES AUTOMATIZADOS
+
+Preservar:
+
+tests/finance.test.ts
+
+Criar:
+
+tests/security.test.ts
+tests/api.test.ts
+tests/portfolio.test.ts
+tests/investment-lots.test.ts
+tests/accessibility.test.ts
+
+Criar testes para:
+
+- Login.
+- Logout.
+- Sessões expiradas.
+- Rotas protegidas.
+- Tentativas de acesso indevido.
+- SQL Injection.
+- Validação de entrada.
+- Backup.
+- Restauração.
+- Aportes.
+- Resgates.
+- Tributação por lote.
+- IOF.
+- IR.
+- Custódia B3.
+- Marcação a mercado.
+- Arredondamento monetário.
+- Datas inválidas.
+- Falhas nas APIs externas.
+
+Os testes financeiros deverão utilizar cenários controlados e valores esperados documentados.
+
+# 11. COMANDOS DE EXECUÇÃO
+
+Primeiro verificar a versão do Node e do gerenciador de pacotes.
+
+Instalar dependências:
+
+npm install
+
+Executar verificação TypeScript:
+
+npm run lint
+
+Executar testes:
+
+npm test
+
+Executar build:
+
+npm run build
+
+Executar desenvolvimento:
+
+npm run dev
+
+Corrigir todos os erros encontrados.
+
+Não declarar sucesso se algum comando não tiver sido executado.
+
+# 12. RELATÓRIO DE IMPLEMENTAÇÃO
+
+Ao concluir, produzir:
+
+AUDITORIA_SAVIO_CDI.md
+
+O relatório deverá apresentar:
+
+- Arquivos examinados.
+- Arquivos modificados.
+- Arquivos criados.
+- Vulnerabilidades corrigidas.
+- Funcionalidades implementadas.
+- Migrações do banco.
+- Testes executados.
+- Resultado dos testes.
+- Resultado do build.
+- Problemas pendentes.
+- Riscos residuais.
+- Instruções de inicialização.
+
+Criar também:
+
+CHANGELOG_SAVIO_CDI.md
+
+Registrar as alterações por versão.
+
+# 13. CRITÉRIO FINAL DE ACEITAÇÃO
+
+O sistema somente poderá ser considerado concluído quando:
+
+1. Os módulos originais continuarem funcionando.
+2. A autenticação estiver implementada.
+3. As rotas privadas estiverem protegidas.
+4. Os backups estiverem protegidos.
+5. Os cálculos por lote estiverem corrigidos.
+6. As regras financeiras estiverem documentadas.
+7. Os testes automatizados forem executados.
+8. O build de produção for concluído.
+9. A interface mobile estiver validada.
+10. A identidade visual SAVIO CDI estiver aplicada.
+
+IMPORTANTE:
+
+Execute as implementações diretamente no repositório.
+
+Não entregue somente explicações ou sugestões.
+
+Não simule alterações.
+
+Não substitua arquivos completos sem necessidade.
+
+Antes de qualquer migração destrutiva, criar backup.
+
+Implemente em etapas, valide cada etapa e apresente o resultado real dos testes.
+
+O resultado esperado é uma plataforma financeira confiável, segura, aditável, responsiva e com identidade própria: SAVIO TESOURO. 
+
+Comandos para executar no projeto
+Depois de enviar o prompt ao agente de programação, estes são os comandos básicos para validar o repositório:
+# Entrar na pasta do projeto
+cd Tesouro-direto---S-vio--main
+
+# Instalar dependências
+npm install
+
+# Verificar TypeScript
+npm run lint
+
+# Executar testes
+npm test
+
+# Gerar build
+npm run build
+
+# Iniciar aplicação
+npm run dev
+
+
+11. Minha recomendação de implantação
+Não coloque todas as alterações em produção de uma só vez. Faça primeiro a segurança, depois o motor financeiro e, por último, a atualização visual.
+Ordem de implantação SAVIO CDI
+1. Segurança e autenticação
+Prioridade máxima
+
+
+2. Correção dos cálculos financeiros
+
+3. Banco de dados e rastreabilidade
+
+4. Dashboard e experiência mobile
+
+5. Testes, homologação e produção

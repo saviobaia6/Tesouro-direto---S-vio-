@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="SAVIO CDI">
+  <rect width="64" height="64" rx="14" fill="#0A111F"/>
+  <path d="M32 9 L12 20.5 L12 43.5 L32 55 L52 43.5 L52 20.5 L32 9Z"
+        fill="#14243D" stroke="#D6A84B" stroke-width="3"/>
+  <path d="M41 22 L24 22 L21 30 L41 35 L38 43 L22 43"
+        fill="none" stroke="#F0D48A" stroke-width="4"
+        stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

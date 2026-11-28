@@ -40,16 +40,16 @@ export function PlotlyChart({
       paper_bgcolor: "#111C31",
       plot_bgcolor: "#111C31",
       font: {
-        family: "DM Sans, Inter, system-ui, sans-serif",
-        color: "#94A3B8",
+        family: "DM Sans, system-ui, sans-serif",
+        color: "#CBD5E1",
         size: 12,
       },
-      margin: { t: 24, r: 20, b: 44, l: 64 },
+      margin: { t: 28, r: 20, b: 48, l: 64 },
       hovermode: "x unified",
       hoverlabel: {
         bgcolor: "#0A111F",
-        bordercolor: "#1E2E4A",
-        font: { color: "#F1F5F9", family: "JetBrains Mono, monospace", size: 12 },
+        bordercolor: "#D6A84B",
+        font: { color: "#FFFFFF", family: "JetBrains Mono, monospace", size: 12 },
       },
       legend: {
         orientation: "h",
@@ -57,17 +57,17 @@ export function PlotlyChart({
         y: 1.02,
         xanchor: "left",
         x: 0,
-        font: { color: "#CBD5E1", size: 11 },
+        font: { color: "#CBD5E1", size: 12 },
       },
       xaxis: {
         gridcolor: "#1E2E4A",
         zerolinecolor: "#1E2E4A",
-        tickfont: { family: "JetBrains Mono, monospace", size: 11, color: "#94A3B8" },
+        tickfont: { family: "JetBrains Mono, monospace", size: 12, color: "#94A3B8" },
       },
       yaxis: {
         gridcolor: "#1E2E4A",
         zerolinecolor: "#1E2E4A",
-        tickfont: { family: "JetBrains Mono, monospace", size: 11, color: "#94A3B8" },
+        tickfont: { family: "JetBrains Mono, monospace", size: 12, color: "#94A3B8" },
       },
       ...layout,
       height,
@@ -134,34 +134,43 @@ export function PlotlyChart({
   }, [data, layout, height]);
 
   return (
-    <div className="rounded-xl border border-[#1E2E4A] bg-[#111C31] p-5">
+    <section
+      aria-label={title}
+      className="rounded-xl border border-[#1E2E4A] bg-[#111C31] p-5"
+    >
       <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h3 className="font-['Plus_Jakarta_Sans'] text-base font-semibold tracking-tight text-[#F1F5F9]">
-            {title}
-          </h3>
+          <h3 className="heading-section text-base font-bold text-[#F1F5F9]">{title}</h3>
           {subtitle && <p className="mt-0.5 text-xs text-[#94A3B8]">{subtitle}</p>}
         </div>
         {csvExport && csvExport.rows.length > 0 && (
           <button
             type="button"
             onClick={() => downloadCsv(csvExport.filename, csvExport.headers, csvExport.rows)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-1.5 text-xs font-medium text-[#CBD5E1] transition-colors hover:border-[#2563EB] hover:text-white"
+            className="inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1.5 rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-1.5 text-xs font-semibold text-[#CBD5E1] transition-colors hover:border-[#D6A84B] hover:text-white"
           >
-            <Download className="h-3.5 w-3.5 text-[#3B82F6]" />
+            <Download className="h-3.5 w-3.5 text-[#D6A84B]" />
             Exportar CSV
           </button>
         )}
       </div>
 
-      <div ref={containerRef} className="w-full" style={{ minHeight: `${height}px` }} />
+      <div
+        ref={containerRef}
+        role="img"
+        aria-label={`Gráfico: ${title}`}
+        className="w-full"
+        style={{ minHeight: `${height}px` }}
+      />
 
       {(source || updatedAt) && (
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#1E2E4A] pt-2.5 text-[11px] text-[#64748B]">
-          <span>{source ? `Fonte: ${source}` : ""}</span>
-          {updatedAt && <span className="font-mono">Atualizado em {fmtDateTime(updatedAt)}</span>}
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#1E2E4A] pt-2.5 text-xs text-[#94A3B8]">
+          <span>{source ? `Fonte: ${source} · SAVIO CDI` : "SAVIO CDI"}</span>
+          {updatedAt && (
+            <span className="font-mono tabular-nums">Atualizado em {fmtDateTime(updatedAt)}</span>
+          )}
         </div>
       )}
-    </div>
+    </section>
   );
 }

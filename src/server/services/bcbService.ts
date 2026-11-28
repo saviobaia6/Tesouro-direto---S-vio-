@@ -3,6 +3,7 @@ import path from "path";
 import type { MacroIndicators } from "../../types/finance.ts";
 import { getDataDir, getDb, recordCacheMeta } from "../db.ts";
 import { logEvent } from "../logger.ts";
+import { fetchWithRetry } from "./httpClient.ts";
 
 const BCB_BASE_URL = "https://api.bcb.gov.br/dados/serie/bcdata.sgs";
 const CACHE_TTL_MS = 60 * 60 * 1000; // 1 hora
@@ -32,27 +33,19 @@ async function fetchSgsRange(code: number, yearsBack: number): Promise<BcbRawPoi
   const start = new Date(end);
   start.setUTCFullYear(start.getUTCFullYear() - yearsBack);
   const url = `${BCB_BASE_URL}.${code}/dados?formato=json&dataInicial=${formatBrDate(start)}&dataFinal=${formatBrDate(end)}`;
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 15_000);
-  try {
-    const res = await fetch(url, {
-      signal: controller.signal,
-      headers: {
-        Accept: "application/json",
-        "User-Agent": "RadarDeInvestimentos/2.0",
-      },
-    });
-    if (!res.ok) {
-      throw new Error(`HTTP ${res.status} na série BCB ${code}`);
-    }
-    const json = (await res.json()) as unknown;
-    if (!Array.isArray(json)) {
-      throw new Error(`Resposta inesperada da série BCB ${code}`);
-    }
-    return json as BcbRawPoint[];
-  } finally {
-    clearTimeout(timeout);
+  const res = await fetchWithRetry(url, "bcb", {
+    timeoutMs: 15_000,
+    maxRetries: 2,
+    headers: { Accept: "application/json" },
+  });
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status} na série BCB ${code}`);
   }
+  const json = (await res.json()) as unknown;
+  if (!Array.isArray(json)) {
+    throw new Error(`Resposta inesperada da série BCB ${code}`);
+  }
+  return json as BcbRawPoint[];
 }
 
 function annualizeDailyPct(dailyPct: number): number {

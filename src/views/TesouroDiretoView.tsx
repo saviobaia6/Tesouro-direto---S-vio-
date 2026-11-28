@@ -221,8 +221,8 @@ export function TesouroDiretoView({ offers, offersMeta }: TesouroDiretoViewProps
               key={item.id}
               type="button"
               onClick={() => setTab(item.id as TabKey)}
-              className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
-                tab === item.id ? "bg-[#2563EB] text-white" : "text-[#94A3B8] hover:text-[#F1F5F9]"
+              className={`min-h-[44px] rounded-md px-3.5 py-2 text-xs font-semibold transition-colors ${
+                tab === item.id ? "bg-[#D6A84B] text-[#0A111F]" : "text-[#CBD5E1] hover:text-white"
               }`}
             >
               {item.label}
@@ -248,13 +248,13 @@ export function TesouroDiretoView({ offers, offersMeta }: TesouroDiretoViewProps
               </select>
 
               <div className="relative">
-                <Search className="absolute top-2.5 left-3 h-3.5 w-3.5 text-[#64748B]" />
+                <Search className="absolute top-3 left-3 h-3.5 w-3.5 text-[#94A3B8]" />
                 <input
                   type="text"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   placeholder="Filtrar por nome, indexador ou ano..."
-                  className="w-64 rounded-lg border border-[#1E2E4A] bg-[#0A111F] py-2 pr-3 pl-8 text-xs text-[#F1F5F9] placeholder-[#64748B] focus:border-[#2563EB] focus:outline-none"
+                  className="min-h-[44px] w-64 rounded-lg border border-[#1E2E4A] bg-[#0A111F] py-2 pr-3 pl-8 text-xs text-[#F1F5F9] placeholder-[#94A3B8] focus:border-[#D6A84B] focus:outline-none"
                 />
               </div>
             </div>
@@ -290,9 +290,9 @@ export function TesouroDiretoView({ offers, offersMeta }: TesouroDiretoViewProps
                   ])
                 )
               }
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 text-xs font-medium text-[#CBD5E1] hover:border-[#2563EB] hover:text-white"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3.5 py-2 text-xs font-medium text-[#CBD5E1] hover:border-[#D6A84B] hover:text-white"
             >
-              <Download className="h-3.5 w-3.5 text-[#3B82F6]" />
+              <Download className="h-3.5 w-3.5 text-[#D6A84B]" />
               Exportar Tabela CSV
             </button>
           </div>
@@ -301,7 +301,7 @@ export function TesouroDiretoView({ offers, offersMeta }: TesouroDiretoViewProps
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-[#1E2E4A] bg-[#0D1628] text-[11px] font-semibold tracking-wider text-[#94A3B8] uppercase">
+                  <tr className="border-b border-[#1E2E4A] bg-[#0D1628] text-xs font-semibold tracking-wider text-[#94A3B8] uppercase">
                     <th className="px-4 py-3">Título</th>
                     <th className="px-4 py-3">Indexador</th>
                     <th className="px-4 py-3 text-right">Rentabilidade Contratada</th>
@@ -360,7 +360,7 @@ export function TesouroDiretoView({ offers, offersMeta }: TesouroDiretoViewProps
                 </tbody>
               </table>
             </div>
-            <div className="border-t border-[#1E2E4A] px-4 py-2.5 text-[11px] text-[#64748B]">
+            <div className="border-t border-[#1E2E4A] px-4 py-2.5 text-xs tabular-nums text-[#94A3B8]">
               Fonte: {offersMeta?.source ?? "Tesouro Transparente (CKAN)"} · Data-base:{" "}
               {fmtDate(offersMeta?.latestDate)}
             </div>
@@ -510,53 +510,58 @@ export function TesouroDiretoView({ offers, offersMeta }: TesouroDiretoViewProps
             <>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <div className="rounded-xl border border-[#1E2E4A] bg-[#111C31] p-4">
-                  <div className="text-[11px] font-semibold text-[#94A3B8] uppercase">
+                  <div className="text-xs font-semibold text-[#94A3B8] uppercase">
                     Valor a Mercado Hoje (Bruto)
                   </div>
                   <div className="mt-1.5 font-mono text-2xl font-bold tabular-nums text-[#F1F5F9]">
                     {brl(mtmResult.valorMercadoBruto)}
                   </div>
                   <div
-                    className={`mt-1 font-mono text-xs font-semibold ${
-                      mtmResult.retornoAcumuladoMercadoPct >= 0 ? "text-[#10B981]" : "text-[#EF4444]"
+                    className={`mt-1 inline-flex items-center gap-1 font-mono text-xs font-semibold tabular-nums ${
+                      mtmResult.retornoAcumuladoMercadoPct >= 0 ? "text-[#4ADE80]" : "text-[#F87171]"
                     }`}
                   >
+                    {mtmResult.retornoAcumuladoMercadoPct >= 0 ? (
+                      <TrendingUp className="h-3.5 w-3.5" />
+                    ) : (
+                      <TrendingDown className="h-3.5 w-3.5" />
+                    )}
                     {signedPct(mtmResult.retornoAcumuladoMercadoPct)} desde {fmtDate(mtmResult.dataAplicacao)}
                   </div>
                 </div>
 
                 <div className="rounded-xl border border-[#1E2E4A] bg-[#111C31] p-4">
-                  <div className="text-[11px] font-semibold text-[#94A3B8] uppercase">
+                  <div className="text-xs font-semibold text-[#94A3B8] uppercase">
                     Resgate Antecipado Líquido
                   </div>
-                  <div className="mt-1.5 font-mono text-2xl font-bold tabular-nums text-[#3B82F6]">
+                  <div className="mt-1.5 font-mono text-2xl font-bold tabular-nums text-[#7DD3FC]">
                     {brl(mtmResult.valorLiquidoResgateAntecipado)}
                   </div>
-                  <div className="mt-1 text-xs text-[#64748B]">
+                  <div className="mt-1 text-xs text-[#94A3B8]">
                     Já descontando IR, IOF e custódia B3
                   </div>
                 </div>
 
                 <div className="rounded-xl border border-[#1E2E4A] bg-[#111C31] p-4">
-                  <div className="text-[11px] font-semibold text-[#94A3B8] uppercase">
+                  <div className="text-xs font-semibold text-[#94A3B8] uppercase">
                     Taxa Contratada × Atual
                   </div>
                   <div className="mt-1.5 font-mono text-xl font-bold tabular-nums text-[#F1F5F9]">
                     {pct(mtmResult.taxaContratadaPct)} → {pct(mtmResult.taxaMercadoAtualPct)}
                   </div>
-                  <div className="mt-1 text-xs text-[#64748B]">
+                  <div className="mt-1 text-xs tabular-nums text-[#94A3B8]">
                     PU: {brl(mtmResult.puCompra)} → {brl(mtmResult.puAtualMercado)}
                   </div>
                 </div>
 
                 <div className="rounded-xl border border-[#1E2E4A] bg-[#111C31] p-4">
-                  <div className="text-[11px] font-semibold text-[#94A3B8] uppercase">
+                  <div className="text-xs font-semibold text-[#94A3B8] uppercase">
                     Duration Modificada
                   </div>
-                  <div className="mt-1.5 font-mono text-2xl font-bold tabular-nums text-[#F59E0B]">
+                  <div className="mt-1.5 font-mono text-2xl font-bold tabular-nums text-[#F0D48A]">
                     {num(mtmResult.durationModificadaAnos, 2)} anos
                   </div>
-                  <div className="mt-1 text-xs text-[#64748B]">
+                  <div className="mt-1 text-xs tabular-nums text-[#94A3B8]">
                     Macaulay: {num(mtmResult.durationMacaulayAnos, 2)}a · Projetado venc.:{" "}
                     {brl(mtmResult.valorProjetadoVencimentoBruto)}
                   </div>
@@ -614,7 +619,7 @@ export function TesouroDiretoView({ offers, offersMeta }: TesouroDiretoViewProps
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
                     <thead>
-                      <tr className="border-b border-[#1E2E4A] bg-[#0D1628] text-[11px] font-semibold text-[#94A3B8] uppercase">
+                      <tr className="border-b border-[#1E2E4A] bg-[#0D1628] text-xs font-semibold text-[#94A3B8] uppercase">
                         <th className="px-4 py-2.5">Cenário</th>
                         <th className="px-4 py-2.5 text-right">Choque</th>
                         <th className="px-4 py-2.5 text-right">Nova Taxa</th>

@@ -176,19 +176,19 @@ export function ComparadorTitulosView({ offers, offersMeta }: ComparadorTitulosV
                 key={k}
                 type="button"
                 onClick={() => toggleKey(k)}
-                className={`flex items-center justify-between rounded-lg border px-3 py-2 text-left text-xs transition-colors ${
+                className={`flex min-h-[44px] items-center justify-between rounded-lg border px-3 py-2 text-left text-xs transition-colors ${
                   active
-                    ? "border-[#2563EB] bg-[#2563EB]/15 text-[#F1F5F9]"
-                    : "border-[#1E2E4A] bg-[#0A111F] text-[#94A3B8] hover:border-[#334155]"
+                    ? "border-[#D6A84B] bg-[#14243D] text-white"
+                    : "border-[#1E2E4A] bg-[#0A111F] text-[#CBD5E1] hover:border-[#D6A84B]/50"
                 }`}
               >
                 <div className="min-w-0 pr-2">
                   <div className="truncate font-medium">{o.tipoTitulo}</div>
-                  <div className="font-mono text-[11px] text-[#64748B]">
+                  <div className="font-mono text-xs tabular-nums text-[#94A3B8]">
                     {fmtDate(o.dataVencimento)} · {o.taxaFormatada}
                   </div>
                 </div>
-                {active && <Check className="h-4 w-4 shrink-0 text-[#3B82F6]" />}
+                {active && <Check className="h-4 w-4 shrink-0 text-[#D6A84B]" />}
               </button>
             );
           })}
@@ -201,7 +201,7 @@ export function ComparadorTitulosView({ offers, offersMeta }: ComparadorTitulosV
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-[#1E2E4A] bg-[#0D1628] text-[11px] font-semibold text-[#94A3B8] uppercase">
+                <tr className="border-b border-[#1E2E4A] bg-[#0D1628] text-xs font-semibold text-[#94A3B8] uppercase">
                   <th className="px-4 py-3">Título</th>
                   <th className="px-4 py-3">Indexador</th>
                   <th className="px-4 py-3">Vencimento</th>

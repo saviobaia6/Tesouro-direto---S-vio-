@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 100" role="img" aria-labelledby="savio-logo-title savio-logo-desc">
+  <title id="savio-logo-title">SAVIO CDI</title>
+  <desc id="savio-logo-desc">Identidade visual institucional da plataforma SAVIO CDI</desc>
+  <rect width="360" height="100" rx="16" fill="#0A111F"/>
+  <path d="M62 19 L29 38 L29 63 L62 82 L95 63 L95 38 L62 19Z"
+        fill="#14243D" stroke="#D6A84B" stroke-width="3.5"/>
+  <path d="M76 35 L49 35 L44 47 L75 54 L71 67 L44 67"
+        fill="none" stroke="#F0D48A" stroke-width="4.5"
+        stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M77 28 L87 22 M87 22 L87 30 M87 22 L79 22"
+        fill="none" stroke="#16A34A" stroke-width="2.5"
+        stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="114" y="48" fill="#FFFFFF" font-size="28"
+        font-family="'Plus Jakarta Sans', Arial, sans-serif" font-weight="800" letter-spacing="1.5">SAVIO</text>
+  <text x="114" y="74" fill="#D6A84B" font-size="21"
+        font-family="'Plus Jakarta Sans', Arial, sans-serif" font-weight="700" letter-spacing="2">CDI</text>
+  <text x="172" y="73" fill="#94A3B8" font-size="10.5"
+        font-family="'DM Sans', Arial, sans-serif" font-weight="600" letter-spacing="0.8">INVESTIMENTOS</text>
+</svg>

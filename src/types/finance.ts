@@ -91,6 +91,9 @@ export interface SimulationResult {
   regraTributariaAplicada: string;
   avisoMetodologico: string;
   serie: SimulationStep[];
+  lotsBreakdown?: LotTaxBreakdown[];
+  precisionNote?: string;
+  cashflowNote?: string;
 }
 
 export interface ComparatorAssetInput {
@@ -228,4 +231,209 @@ export interface CvmFundAnalytics {
   patrimonioLiquido: number | null;
   cotistas: number | null;
   diasAnalisados: number;
+}
+
+export interface InvestmentLot {
+  id: string;
+  assetId: number;
+  applicationDate: string; // YYYY-MM-DD
+  principal: number;
+  currentGrossValue: number;
+  accumulatedProfit: number;
+  redemptionDate?: string;
+}
+
+export interface LotTaxBreakdown {
+  id: string;
+  assetId: number;
+  applicationDate: string;
+  redemptionDate: string;
+  calendarDays: number;
+  principal: number;
+  currentGrossValue: number;
+  accumulatedProfit: number;
+  iofRate: number;
+  iofAmount: number;
+  irRate: number;
+  irAmount: number;
+  custodyAmount: number;
+  totalTaxAndCustody: number;
+  netValue: number;
+}
+
+export interface PortfolioLotValuation {
+  totalPrincipal: number;
+  totalGrossValue: number;
+  totalProfit: number;
+  totalIof: number;
+  totalIr: number;
+  totalCustody: number;
+  totalNetValue: number;
+  lots: LotTaxBreakdown[];
+}
+
+export interface AuthUser {
+  id: number;
+  email: string;
+  name: string;
+  role: "admin" | "user";
+}
+
+export interface AuditLogEntry {
+  id: number;
+  user_id: number | null;
+  action: string;
+  entity: string;
+  entity_id: string | null;
+  previous_data: string | null;
+  new_data: string | null;
+  ip_address: string | null;
+  created_at: string;
+  request_id: string | null;
+}
+
+export interface BackupHistoryEntry {
+  id: number;
+  user_id: number | null;
+  action_type: string;
+  assets_count: number;
+  checksum_sha256: string;
+  created_at: string;
+}
+
+export type DataFreshnessType =
+  | "DADO EM TEMPO REAL"
+  | "DADO INTRADIÁRIO"
+  | "DADO DIÁRIO"
+  | "DADO COM DEFASAGEM"
+  | "DADO HISTÓRICO";
+
+export type NewsTopicTag =
+  | "Tesouro Direto"
+  | "Taxa Selic"
+  | "Inflação"
+  | "IPCA"
+  | "CDI"
+  | "Política monetária"
+  | "Banco Central"
+  | "Fiscal"
+  | "Dívida pública"
+  | "Renda fixa"
+  | "Mercado de capitais";
+
+export interface MarketNewsItem {
+  id: string;
+  title: string;
+  source: string;
+  publishedAt: string;
+  updatedAt: string;
+  fetchedAt: string;
+  updateFrequency: string;
+  originalUrl: string;
+  summary: string;
+  topics: NewsTopicTag[];
+  freshness: DataFreshnessType;
+  status: "Atualizado" | "Cache local" | "Indisponível";
+}
+
+export interface MarketPublicationItem {
+  id: string;
+  category: "Publicações" | "Revistas digitais" | "Relatórios" | "Análises de mercado";
+  title: string;
+  publisher: string;
+  publishedAt: string;
+  updatedAt: string;
+  fetchedAt: string;
+  updateFrequency: string;
+  originalUrl: string;
+  summary: string;
+  freshness: DataFreshnessType;
+  status: "Atualizado" | "Cache local" | "Indisponível";
+}
+
+export interface MarketIndicatorItem {
+  id: string;
+  name: string;
+  valueFormatted: string;
+  numericValue: number | null;
+  unit: string;
+  source: string;
+  publishedAt: string;
+  updatedAt: string;
+  fetchedAt: string;
+  updateFrequency: string;
+  originalUrl: string;
+  freshness: DataFreshnessType;
+  status: "Atualizado" | "Cache local" | "Indisponível";
+}
+
+export interface EconomicCalendarEvent {
+  id: string;
+  date: string;
+  event: string;
+  institution: string;
+  impact: "Alto" | "Médio" | "Informativo";
+  frequency: string;
+  originalUrl: string;
+  freshness: DataFreshnessType;
+  status: "Agendado" | "Divulgado";
+}
+
+export interface SmartAlertRule {
+  id: number;
+  name: string;
+  rule_type:
+    | "TESOURO_PRE_TAXA"
+    | "TESOURO_IPCA_TAXA"
+    | "SELIC_MUDANCA"
+    | "IPCA_LIMITE"
+    | "VENCIMENTO_PROXIMO"
+    | "NOTICIA_CARTEIRA"
+    | "OPORTUNIDADE_CDI";
+  threshold_value: number;
+  enabled: number;
+  notes: string;
+  created_at: string;
+}
+
+export interface TriggeredAlert {
+  id: string;
+  ruleId?: number;
+  severity: "Alta" | "Média" | "Informativa";
+  title: string;
+  detail: string;
+  source: string;
+  triggeredAt: string;
+}
+
+export interface NewsAiAnalysisResult {
+  facts: string[];
+  interpretations: string[];
+  hypotheticalScenarios: string[];
+  portfolioImpacts: Array<{
+    modality: string;
+    effect: "Positivo potencial" | "Negativo potencial" | "Neutro / Depende do prazo" | "Atenção";
+    explanation: string;
+  }>;
+  sourcesUsed: string[];
+  generatedAt: string;
+}
+
+export interface DailyMarketBulletin {
+  title: string;
+  closingReference: string;
+  generatedAt: string;
+  sections: {
+    cenarioEconomico: string;
+    selic: string;
+    cdi: string;
+    ipca: string;
+    taxasTitulosPublicos: string;
+    noticiasRelevantes: string[];
+    publicacoesRecentes: string[];
+    impactosCarteira: string;
+    oportunidadesIdentificadas: string[];
+    pontosDeAtencao: string[];
+  };
+  sourcesUsed: string[];
 }

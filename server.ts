@@ -2,21 +2,18 @@ import express from "express";
 import fs from "fs";
 import path from "path";
 import { createServer as createViteServer } from "vite";
-import { getDb } from "./src/server/db.ts";
+import { createApp } from "./src/server/app.ts";
 import { logEvent } from "./src/server/logger.ts";
-import { createApiRouter } from "./src/server/routes.ts";
 
-const PORT = 3000;
+const PORT = Number(process.env.APP_PORT || 3000);
+const HOST =
+  process.env.HOST ||
+  (process.env.K_SERVICE || process.env.ALLOW_EXTERNAL_BIND === "true"
+    ? "0.0.0.0"
+    : "127.0.0.1");
 
 async function startServer() {
-  // Inicializa banco SQLite na subida
-  getDb();
-
-  const app = express();
-  app.use(express.json({ limit: "2mb" }));
-
-  // Rotas de API backend
-  app.use("/api", createApiRouter());
+  const app = createApp();
 
   const isProd = process.env.NODE_ENV === "production";
   if (isProd) {
@@ -38,8 +35,8 @@ async function startServer() {
     app.use(vite.middlewares);
   }
 
-  app.listen(PORT, "0.0.0.0", () => {
-    logEvent("info", "server", `Radar de Investimentos ativo na porta ${PORT}`);
+  app.listen(PORT, HOST, () => {
+    logEvent("info", "server", `SAVIO CDI ativo em http://${HOST}:${PORT}`);
   });
 }
 

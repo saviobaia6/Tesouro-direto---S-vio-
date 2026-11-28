@@ -206,7 +206,7 @@ export function ComparacaoRentabilidadeView({ offers, macro }: ComparacaoRentabi
           type="button"
           onClick={() => void runCompare(ativos)}
           disabled={loading}
-          className="rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1D4ED8] disabled:opacity-50"
+          className="min-h-[44px] rounded-lg bg-[#D6A84B] px-4 py-2 text-xs font-bold text-[#0A111F] hover:bg-[#F0D48A] disabled:opacity-50"
         >
           {loading ? "Calculando..." : "Recalcular Comparação"}
         </button>
@@ -293,9 +293,9 @@ export function ComparacaoRentabilidadeView({ offers, macro }: ComparacaoRentabi
           <button
             type="button"
             onClick={addCustomAsset}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-1.5 text-xs font-semibold text-[#CBD5E1] hover:border-[#2563EB]"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3.5 py-2 text-xs font-semibold text-[#CBD5E1] hover:border-[#D6A84B]"
           >
-            <Plus className="h-3.5 w-3.5 text-[#3B82F6]" />
+            <Plus className="h-3.5 w-3.5 text-[#D6A84B]" />
             Adicionar CDB/LCI
           </button>
         </div>
@@ -313,7 +313,7 @@ export function ComparacaoRentabilidadeView({ offers, macro }: ComparacaoRentabi
                   onChange={(e) => updateAtivo(a.id, { nome: e.target.value })}
                   className="w-full bg-transparent text-xs font-semibold text-[#F1F5F9] focus:outline-none"
                 />
-                <div className="mt-1 text-[11px] text-[#64748B]">
+                <div className="mt-1 text-xs text-[#94A3B8]">
                   {a.origemTaxa === "usuario" ? "Taxa informada pelo usuário" : "Referência oficial de mercado"} ·{" "}
                   {a.modoTaxa === "pct_cdi"
                     ? "% do CDI"
@@ -341,10 +341,10 @@ export function ComparacaoRentabilidadeView({ offers, macro }: ComparacaoRentabi
                 <button
                   type="button"
                   onClick={() => setAtivos((prev) => prev.filter((x) => x.id !== a.id))}
-                  className="p-1 text-[#64748B] hover:text-[#EF4444]"
+                  className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded text-[#94A3B8] hover:text-[#F87171]"
                   aria-label="Remover ativo"
                 >
-                  <Trash2 className="h-3.5 w-3.5" />
+                  <Trash2 className="h-4 w-4" />
                 </button>
               )}
             </div>
@@ -357,7 +357,7 @@ export function ComparacaoRentabilidadeView({ offers, macro }: ComparacaoRentabi
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-[#1E2E4A] bg-[#0D1628] text-[11px] font-semibold text-[#94A3B8] uppercase">
+              <tr className="border-b border-[#1E2E4A] bg-[#0D1628] text-xs font-semibold text-[#94A3B8] uppercase">
                 <th className="px-4 py-3">Investimento</th>
                 <th className="px-4 py-3">Origem da Taxa</th>
                 <th className="px-4 py-3 text-right">Taxa Efetiva</th>
@@ -371,9 +371,9 @@ export function ComparacaoRentabilidadeView({ offers, macro }: ComparacaoRentabi
             </thead>
             <tbody className="divide-y divide-[#1E2E4A]/60">
               {results.map((r, i) => (
-                <tr key={r.id} className={i === 0 ? "bg-[#10B981]/5" : "hover:bg-[#17243E]/60"}>
+                <tr key={r.id} className={i === 0 ? "bg-[#22C55E]/5" : "hover:bg-[#17243E]/60"}>
                   <td className="px-4 py-3 font-medium text-[#F1F5F9]">{r.nome}</td>
-                  <td className="px-4 py-3 text-[11px] text-[#94A3B8]">
+                  <td className="px-4 py-3 text-xs text-[#94A3B8]">
                     {r.origemTaxa === "usuario" ? "Informada pelo usuário" : "Mercado oficial"}
                   </td>
                   <td className="px-4 py-3 text-right font-mono tabular-nums text-[#CBD5E1]">

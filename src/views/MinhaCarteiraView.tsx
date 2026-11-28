@@ -1,23 +1,50 @@
-import { ArrowDownCircle, ArrowUpCircle, Download, Edit3, Landmark, Plus, Trash2, Upload } from "lucide-react";
+import {
+  ArrowDownCircle,
+  ArrowDownRight,
+  ArrowUpCircle,
+  ArrowUpRight,
+  Download,
+  Edit3,
+  History,
+  Landmark,
+  Layers,
+  Plus,
+  ShieldCheck,
+  Trash2,
+  Upload,
+} from "lucide-react";
 import type { Data } from "plotly.js-dist-min";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { PlotlyChart } from "../components/PlotlyChart.tsx";
-import type { PortfolioAsset, PortfolioTransaction, TesouroTitleOffer } from "../types/finance.ts";
+import { useAuth } from "../context/AuthContext.tsx";
+import type {
+  AuditLogEntry,
+  BackupHistoryEntry,
+  PortfolioAsset,
+  PortfolioLotValuation,
+  PortfolioTransaction,
+  TesouroTitleOffer,
+} from "../types/finance.ts";
 import { brl, downloadCsv, downloadJson, fmtDate, pct, signedBrl, signedPct } from "../utils/formatters.ts";
 
 interface EnrichedAsset extends PortfolioAsset {
   daysElapsed: number;
   annualRateEstimatedPct: number;
   estimatedGrossValue: number;
+  estimatedNetValue: number;
+  estimatedTaxAndCustody: number;
   estimatedGainReais: number;
   estimatedGainPct: number;
   valuationSource?: string;
   livePuVenda?: number | null;
+  lotsCount?: number;
 }
 
 interface PortfolioSummaryResponse {
   totalInvested: number;
   totalEstimatedGross: number;
+  totalEstimatedNet: number;
+  totalEstimatedTaxAndCustody: number;
   totalEstimatedGainReais: number;
   totalEstimatedGainPct: number;
   weightedAnnualPct: number;
@@ -50,10 +77,24 @@ interface MinhaCarteiraViewProps {
 }
 
 export function MinhaCarteiraView({ offers = [] }: MinhaCarteiraViewProps) {
+  const { authFetch } = useAuth();
   const [summary, setSummary] = useState<PortfolioSummaryResponse | null>(null);
   const [transactions, setTransactions] = useState<PortfolioTransaction[]>([]);
+  const [lotValuation, setLotValuation] = useState<PortfolioLotValuation | null>(null);
+  const [lotsMeta, setLotsMeta] = useState<Array<{ id: string; asset_name: string }>>([]);
+  const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([]);
+  const [backupHistory, setBackupHistory] = useState<BackupHistoryEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+
+  // Confirmações inline (sem window.confirm)
+  const [pendingDeleteId, setPendingDeleteId] = useState<number | null>(null);
+  const [pendingRestorePayload, setPendingRestorePayload] = useState<{
+    filename: string;
+    assetsCount: number;
+    payload: Record<string, unknown>;
+  } | null>(null);
 
   // Integração / Importação Tesouro Direto
   const [showTesouroImport, setShowTesouroImport] = useState(false);
@@ -99,27 +140,39 @@ export function MinhaCarteiraView({ offers = [] }: MinhaCarteiraViewProps) {
 
   const restoreInputRef = useRef<HTMLInputElement | null>(null);
 
-  const loadAll = async () => {
+  const loadAll = useCallback(async () => {
     setLoading(true);
+    setError(null);
     try {
-      const [sumRes, listRes] = await Promise.all([
-        fetch("/api/portfolio/summary"),
-        fetch("/api/portfolio/assets"),
+      const [sumRes, listRes, lotsRes, auditRes] = await Promise.all([
+        authFetch("/api/portfolio/summary"),
+        authFetch("/api/portfolio/assets"),
+        authFetch("/api/portfolio/lots"),
+        authFetch("/api/portfolio/audit-logs"),
       ]);
+
       const sumJson = await sumRes.json();
       const listJson = await listRes.json();
+      const lotsJson = lotsRes.ok ? await lotsRes.json() : null;
+      const auditJson = auditRes.ok ? await auditRes.json() : null;
+
+      if (!sumRes.ok) throw new Error(sumJson.error || "Erro ao carregar resumo da carteira");
       setSummary(sumJson);
       setTransactions(listJson.transactions ?? []);
+      setLotValuation(lotsJson?.valuation ?? null);
+      setLotsMeta(lotsJson?.lotsMeta ?? []);
+      setAuditLogs(auditJson?.logs ?? []);
+      setBackupHistory(auditJson?.backups ?? []);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Erro ao carregar carteira");
     } finally {
       setLoading(false);
     }
-  };
+  }, [authFetch]);
 
   useEffect(() => {
     void loadAll();
-  }, []);
+  }, [loadAll]);
 
   const resetForm = () => {
     setEditingId(null);
@@ -139,6 +192,7 @@ export function MinhaCarteiraView({ offers = [] }: MinhaCarteiraViewProps) {
   const handleSaveAsset = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setStatusMessage(null);
     const payload = {
       name,
       category,
@@ -153,16 +207,20 @@ export function MinhaCarteiraView({ offers = [] }: MinhaCarteiraViewProps) {
       notes,
     };
 
-    const res = await fetch(editingId ? `/api/portfolio/assets/${editingId}` : "/api/portfolio/assets", {
-      method: editingId ? "PUT" : "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
+    const res = await authFetch(
+      editingId ? `/api/portfolio/assets/${editingId}` : "/api/portfolio/assets",
+      {
+        method: editingId ? "PUT" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      }
+    );
     const json = await res.json();
     if (!res.ok) {
       setError(json.error || "Erro ao salvar ativo");
       return;
     }
+    setStatusMessage(editingId ? "Ativo atualizado com registro de auditoria." : "Novo ativo e lote inicial cadastrados.");
     resetForm();
     await loadAll();
   };
@@ -182,16 +240,25 @@ export function MinhaCarteiraView({ offers = [] }: MinhaCarteiraViewProps) {
     setNotes(a.notes);
   };
 
-  const handleDelete = async (id: number) => {
-    const res = await fetch(`/api/portfolio/assets/${id}`, { method: "DELETE" });
-    if (res.ok) await loadAll();
+  const confirmDeleteAsset = async (id: number) => {
+    setError(null);
+    const res = await authFetch(`/api/portfolio/assets/${id}`, { method: "DELETE" });
+    if (!res.ok) {
+      const json = await res.json().catch(() => ({}));
+      setError(json.error || "Falha ao excluir ativo.");
+      return;
+    }
+    setPendingDeleteId(null);
+    setStatusMessage("Ativo excluído e registrado na trilha de auditoria.");
+    await loadAll();
   };
 
   const handleSaveTransaction = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!txAsset) return;
     setError(null);
-    const res = await fetch("/api/portfolio/transactions", {
+    setStatusMessage(null);
+    const res = await authFetch("/api/portfolio/transactions", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -209,35 +276,74 @@ export function MinhaCarteiraView({ offers = [] }: MinhaCarteiraViewProps) {
     }
     setTxAsset(null);
     setTxNotes("");
+    setStatusMessage(
+      txType === "APORTE"
+        ? "Aporte registrado com criação automática de novo lote."
+        : "Resgate registrado com baixa FIFO (PEPS) nos lotes."
+    );
     await loadAll();
   };
 
   const handleBackup = async () => {
-    const res = await fetch("/api/portfolio/backup");
+    const res = await authFetch("/api/portfolio/backup");
     const json = await res.json();
-    downloadJson(`radar_carteira_backup_${new Date().toISOString().slice(0, 10)}.json`, json);
+    if (!res.ok) {
+      setError(json.error || "Erro ao gerar backup.");
+      return;
+    }
+    downloadJson(`savio_cdi_backup_${new Date().toISOString().slice(0, 10)}.json`, json);
+    await loadAll();
   };
 
-  const handleRestoreFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleSelectRestoreFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setError(null);
     try {
       const text = await file.text();
-      const parsed = JSON.parse(text);
-      const res = await fetch("/api/portfolio/restore", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(parsed),
+      const parsed = JSON.parse(text) as Record<string, unknown>;
+      const assetsArr = Array.isArray(parsed.assets) ? parsed.assets : [];
+      if (assetsArr.length === 0 && !Array.isArray(parsed.assets)) {
+        throw new Error("Arquivo JSON sem lista válida de ativos.");
+      }
+      setPendingRestorePayload({
+        filename: file.name,
+        assetsCount: assetsArr.length,
+        payload: parsed,
       });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || "Backup inválido");
-      await loadAll();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Erro ao restaurar backup");
+      setError(err instanceof Error ? err.message : "Erro ao ler arquivo de backup");
     } finally {
       e.target.value = "";
     }
   };
+
+  const confirmRestoreBackup = async () => {
+    if (!pendingRestorePayload) return;
+    setError(null);
+    setStatusMessage(null);
+    try {
+      const res = await authFetch("/api/portfolio/restore", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...pendingRestorePayload.payload,
+          confirmReplace: true,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Falha na restauração");
+      setPendingRestorePayload(null);
+      setStatusMessage(
+        `Backup restaurado com sucesso (${json.restoredCount} ativos). Snapshot automático pré-restauração salvo.`
+      );
+      await loadAll();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Erro ao restaurar backup");
+    }
+  };
+
+  const lotAssetNameMap = new Map(lotsMeta.map((l) => [l.id, l.asset_name]));
 
   const distributionData: Data[] =
     summary && summary.distribution.length > 0
@@ -248,10 +354,10 @@ export function MinhaCarteiraView({ offers = [] }: MinhaCarteiraViewProps) {
             labels: summary.distribution.map((d) => d.category),
             values: summary.distribution.map((d) => d.invested),
             marker: {
-              colors: ["#3B82F6", "#10B981", "#F59E0B", "#A855F7", "#EC4899", "#06B6D4", "#64748B"],
+              colors: ["#D6A84B", "#38BDF8", "#22C55E", "#A855F7", "#F59E0B", "#EC4899", "#94A3B8"],
             },
             textinfo: "label+percent",
-            textfont: { color: "#F1F5F9", size: 11 },
+            textfont: { color: "#F1F5F9", size: 12 },
           },
         ]
       : [];
@@ -265,7 +371,7 @@ export function MinhaCarteiraView({ offers = [] }: MinhaCarteiraViewProps) {
             name: "Carteira Estimada",
             x: summary.projectionSeries.map((p) => `Mês ${p.mes}`),
             y: summary.projectionSeries.map((p) => p.carteiraEstimada),
-            line: { color: "#10B981", width: 2.5 },
+            line: { color: "#22C55E", width: 2.5 },
           },
           {
             type: "scatter",
@@ -273,7 +379,7 @@ export function MinhaCarteiraView({ offers = [] }: MinhaCarteiraViewProps) {
             name: `Benchmark CDI (${pct(summary.cdiReferencePct)})`,
             x: summary.projectionSeries.map((p) => `Mês ${p.mes}`),
             y: summary.projectionSeries.map((p) => p.cdiBenchmark),
-            line: { color: "#3B82F6", width: 2, dash: "dash" },
+            line: { color: "#38BDF8", width: 2, dash: "dash" },
           },
           {
             type: "scatter",
@@ -281,7 +387,7 @@ export function MinhaCarteiraView({ offers = [] }: MinhaCarteiraViewProps) {
             name: "Capital Aplicado",
             x: summary.projectionSeries.map((p) => `Mês ${p.mes}`),
             y: summary.projectionSeries.map((p) => p.capitalAplicado),
-            line: { color: "#64748B", width: 1.5, dash: "dot" },
+            line: { color: "#94A3B8", width: 1.5, dash: "dot" },
           },
         ]
       : [];
@@ -290,11 +396,11 @@ export function MinhaCarteiraView({ offers = [] }: MinhaCarteiraViewProps) {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="font-['Plus_Jakarta_Sans'] text-2xl font-bold tracking-tight text-[#F1F5F9]">
+          <h1 className="font-['Plus_Jakarta_Sans'] text-2xl font-bold tracking-tight text-white">
             Minha Carteira de Investimentos
           </h1>
           <p className="mt-1 text-sm text-[#94A3B8]">
-            Persistência local em banco SQLite com registro de aportes, resgates, evolução projetada e backup JSON/CSV.
+            Controle individual por lotes (FIFO/PEPS), tributação IOF/IR/B3 por lote, backups com checksum SHA-256 e trilha de auditoria.
           </p>
         </div>
 
@@ -304,7 +410,7 @@ export function MinhaCarteiraView({ offers = [] }: MinhaCarteiraViewProps) {
             onClick={() =>
               summary &&
               downloadCsv(
-                "minha_carteira.csv",
+                "savio_cdi_carteira.csv",
                 [
                   "Ativo",
                   "Categoria",
@@ -314,7 +420,8 @@ export function MinhaCarteiraView({ offers = [] }: MinhaCarteiraViewProps) {
                   "Indexador",
                   "Taxa Contratada",
                   "Capital Aplicado",
-                  "Valor Estimado",
+                  "Bruto Estimado",
+                  "Liquido Estimado",
                   "Retorno (%)",
                 ],
                 summary.assets.map((a) => [
@@ -327,127 +434,191 @@ export function MinhaCarteiraView({ offers = [] }: MinhaCarteiraViewProps) {
                   a.contracted_rate,
                   a.invested_amount,
                   a.estimatedGrossValue,
+                  a.estimatedNetValue,
                   a.estimatedGainPct,
                 ])
               )
             }
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#1E2E4A] bg-[#111C31] px-3 py-2 text-xs font-semibold text-[#CBD5E1] hover:border-[#2563EB]"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[#1E2E4A] bg-[#111C31] px-3.5 py-2 text-xs font-semibold text-[#CBD5E1] hover:border-[#D6A84B]"
           >
-            <Download className="h-3.5 w-3.5 text-[#3B82F6]" />
+            <Download className="h-4 w-4 text-[#7DD3FC]" />
             Exportar CSV
           </button>
 
           <button
             type="button"
-            onClick={handleBackup}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#1E2E4A] bg-[#111C31] px-3 py-2 text-xs font-semibold text-[#CBD5E1] hover:border-[#2563EB]"
+            onClick={() => void handleBackup()}
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[#1E2E4A] bg-[#111C31] px-3.5 py-2 text-xs font-semibold text-[#CBD5E1] hover:border-[#22C55E]"
           >
-            <Download className="h-3.5 w-3.5 text-[#10B981]" />
+            <Download className="h-4 w-4 text-[#4ADE80]" />
             Backup JSON
           </button>
 
           <button
             type="button"
             onClick={() => setShowTesouroImport((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#2563EB] bg-[#2563EB]/15 px-3 py-2 text-xs font-semibold text-[#F1F5F9] hover:bg-[#2563EB]"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[#D6A84B]/60 bg-[#14243D] px-3.5 py-2 text-xs font-semibold text-[#F0D48A] hover:bg-[#1B3152]"
           >
-            <Landmark className="h-3.5 w-3.5 text-[#3B82F6]" />
+            <Landmark className="h-4 w-4 text-[#D6A84B]" />
             Integrar Tesouro / B3 (CSV)
           </button>
 
           <button
             type="button"
             onClick={() => restoreInputRef.current?.click()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#1E2E4A] bg-[#111C31] px-3 py-2 text-xs font-semibold text-[#CBD5E1] hover:border-[#2563EB]"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[#1E2E4A] bg-[#111C31] px-3.5 py-2 text-xs font-semibold text-[#CBD5E1] hover:border-[#F59E0B]"
           >
-            <Upload className="h-3.5 w-3.5 text-[#F59E0B]" />
+            <Upload className="h-4 w-4 text-[#FBBF24]" />
             Restaurar Backup
           </button>
           <input
             ref={restoreInputRef}
             type="file"
             accept=".json"
-            onChange={handleRestoreFile}
+            onChange={(e) => void handleSelectRestoreFile(e)}
             className="hidden"
           />
         </div>
       </div>
 
+      {/* Confirmação inline de Restauração Destrutiva */}
+      {pendingRestorePayload && (
+        <div
+          role="alertdialog"
+          aria-labelledby="restore-confirm-title"
+          className="rounded-xl border border-[#F59E0B]/60 bg-[#111C31] p-4 space-y-3"
+        >
+          <div id="restore-confirm-title" className="text-sm font-bold text-[#FBBF24]">
+            Confirmar restauração do backup "{pendingRestorePayload.filename}"
+          </div>
+          <p className="text-xs text-[#CBD5E1]">
+            Esta ação substituirá sua posição atual pelos {pendingRestorePayload.assetsCount} ativo(s) do arquivo selecionado. Um snapshot automático da sua carteira atual será gravado antes da substituição.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => void confirmRestoreBackup()}
+              className="min-h-[44px] rounded-lg bg-[#D6A84B] px-4 py-2 text-xs font-bold text-[#0A111F] hover:bg-[#F0D48A]"
+            >
+              Confirmar Restauração
+            </button>
+            <button
+              type="button"
+              onClick={() => setPendingRestorePayload(null)}
+              className="min-h-[44px] rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-4 py-2 text-xs font-semibold text-[#CBD5E1]"
+            >
+              Cancelar
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Confirmação inline de Exclusão de Ativo */}
+      {pendingDeleteId !== null && (
+        <div
+          role="alertdialog"
+          aria-labelledby="delete-confirm-title"
+          className="rounded-xl border border-[#F87171]/60 bg-[#111C31] p-4 flex flex-wrap items-center justify-between gap-3"
+        >
+          <div>
+            <div id="delete-confirm-title" className="text-sm font-bold text-[#FCA5A5]">
+              Confirmar exclusão definitiva do ativo selecionado?
+            </div>
+            <p className="text-xs text-[#CBD5E1]">
+              Os lotes e movimentações associados serão removidos e a ação ficará registrada na trilha de auditoria.
+            </p>
+          </div>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => void confirmDeleteAsset(pendingDeleteId)}
+              className="min-h-[44px] rounded-lg bg-[#DC2626] px-4 py-2 text-xs font-bold text-white hover:bg-[#B91C1C]"
+            >
+              Confirmar Exclusão
+            </button>
+            <button
+              type="button"
+              onClick={() => setPendingDeleteId(null)}
+              className="min-h-[44px] rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-4 py-2 text-xs font-semibold text-[#CBD5E1]"
+            >
+              Cancelar
+            </button>
+          </div>
+        </div>
+      )}
+
       {showTesouroImport && (
-        <div className="rounded-xl border border-[#2563EB]/60 bg-[#111C31] p-5 space-y-5">
+        <div className="rounded-xl border border-[#D6A84B]/50 bg-[#111C31] p-5 space-y-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h2 className="font-['Plus_Jakarta_Sans'] text-base font-semibold text-[#F1F5F9]">
+              <h2 className="font-['Plus_Jakarta_Sans'] text-base font-semibold text-white">
                 Integração de Posições do Tesouro Direto e Extrato B3
               </h2>
               <p className="mt-1 text-xs leading-relaxed text-[#94A3B8]">
-                O Portal do Tesouro Direto e a Área do Investidor B3 utilizam autenticação Gov.br/2FA e não disponibilizam OAuth público para terceiros (nem é seguro informar CPF/senhas em apps externos). Para integrar sua carteira real com segurança, importe seu extrato CSV ou vincule seus títulos por quantidade ao PU oficial atualizado automaticamente pelo Tesouro Transparente.
+                Importe seu extrato CSV da Área do Investidor B3 / Tesouro Direto ou vincule títulos por quantidade ao PU oficial do Tesouro Transparente.
               </p>
             </div>
             <button
               type="button"
               onClick={() => setShowTesouroImport(false)}
-              className="text-xs text-[#94A3B8] hover:text-white"
+              className="min-h-[40px] rounded px-3 text-xs font-semibold text-[#CBD5E1] hover:text-white"
             >
               Fechar
             </button>
           </div>
 
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-            {/* Opção 1: Upload Extrato CSV */}
             <div className="rounded-lg border border-[#1E2E4A] bg-[#0A111F] p-4 space-y-3">
-              <div className="text-xs font-semibold text-[#F1F5F9]">
+              <div className="text-xs font-semibold text-white">
                 1. Importar Extrato CSV (Portal Tesouro Direto / B3)
               </div>
-              <p className="text-[11px] text-[#94A3B8]">
-                Exporte sua posição consolidada em `.csv` na Área do Investidor (B3) ou Portal Tesouro Direto (colunas como Título, Vencimento, Quantidade, Valor Aplicado, Instituição) e selecione o arquivo abaixo.
+              <p className="text-xs text-[#94A3B8]">
+                Exporte sua posição consolidada em .csv e selecione o arquivo abaixo.
               </p>
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => tesouroCsvRef.current?.click()}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-3 py-2 text-xs font-semibold text-white hover:bg-[#1D4ED8]"
-                >
-                  <Upload className="h-3.5 w-3.5" />
-                  Selecionar Extrato CSV
-                </button>
-                <input
-                  ref={tesouroCsvRef}
-                  type="file"
-                  accept=".csv,.txt"
-                  onChange={async (e) => {
-                    const file = e.target.files?.[0];
-                    if (!file) return;
-                    setError(null);
-                    setImportSuccess(null);
-                    try {
-                      const csvText = await file.text();
-                      const res = await fetch("/api/portfolio/import-tesouro", {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ csvText, dryRun: true }),
-                      });
-                      const json = await res.json();
-                      if (!res.ok) throw new Error(json.error || "CSV inválido");
-                      setImportPreview(json.preview ?? []);
-                    } catch (err) {
-                      setError(err instanceof Error ? err.message : "Erro ao ler extrato CSV");
-                    } finally {
-                      e.target.value = "";
-                    }
-                  }}
-                  className="hidden"
-                />
-              </div>
+              <button
+                type="button"
+                onClick={() => tesouroCsvRef.current?.click()}
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-[#D6A84B] px-4 py-2 text-xs font-bold text-[#0A111F] hover:bg-[#F0D48A]"
+              >
+                <Upload className="h-4 w-4" />
+                Selecionar Extrato CSV
+              </button>
+              <input
+                ref={tesouroCsvRef}
+                type="file"
+                accept=".csv,.txt"
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  setError(null);
+                  setImportSuccess(null);
+                  try {
+                    const csvText = await file.text();
+                    const res = await authFetch("/api/portfolio/import-tesouro", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ csvText, dryRun: true }),
+                    });
+                    const json = await res.json();
+                    if (!res.ok) throw new Error(json.error || "CSV inválido");
+                    setImportPreview(json.preview ?? []);
+                  } catch (err) {
+                    setError(err instanceof Error ? err.message : "Erro ao ler extrato CSV");
+                  } finally {
+                    e.target.value = "";
+                  }
+                }}
+                className="hidden"
+              />
 
               {importPreview.length > 0 && (
                 <div className="space-y-2 border-t border-[#1E2E4A] pt-3">
-                  <div className="text-xs font-semibold text-[#10B981]">
+                  <div className="text-xs font-semibold text-[#4ADE80]">
                     {importPreview.length} posição(ões) detectada(s):
                   </div>
-                  <div className="max-h-36 overflow-y-auto space-y-1 text-[11px] text-[#CBD5E1]">
+                  <div className="max-h-36 overflow-y-auto space-y-1 text-xs text-[#CBD5E1]">
                     {importPreview.map((item, idx) => (
-                      <div key={idx} className="flex justify-between font-mono">
+                      <div key={idx} className="flex justify-between font-mono tabular-nums">
                         <span className="truncate pr-2">{item.name}</span>
                         <span>
                           {item.quantity} un · {brl(item.invested_amount)}
@@ -458,7 +629,7 @@ export function MinhaCarteiraView({ offers = [] }: MinhaCarteiraViewProps) {
                   <button
                     type="button"
                     onClick={async () => {
-                      const res = await fetch("/api/portfolio/import-tesouro", {
+                      const res = await authFetch("/api/portfolio/import-tesouro", {
                         method: "POST",
                         headers: { "Content-Type": "application/json" },
                         body: JSON.stringify({ items: importPreview }),
@@ -469,10 +640,10 @@ export function MinhaCarteiraView({ offers = [] }: MinhaCarteiraViewProps) {
                         return;
                       }
                       setImportPreview([]);
-                      setImportSuccess(`${json.importedCount} título(s) importado(s) para sua carteira SQLite.`);
+                      setImportSuccess(`${json.importedCount} título(s) importado(s) com lotes individuais.`);
                       await loadAll();
                     }}
-                    className="rounded-lg bg-[#10B981] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#059669]"
+                    className="min-h-[44px] rounded-lg bg-[#22C55E] px-4 py-2 text-xs font-bold text-[#0A111F] hover:bg-[#4ADE80]"
                   >
                     Confirmar Importação na Carteira
                   </button>
@@ -480,20 +651,16 @@ export function MinhaCarteiraView({ offers = [] }: MinhaCarteiraViewProps) {
               )}
             </div>
 
-            {/* Opção 2: Vincular Título Oficial com PU ao Vivo */}
             <div className="rounded-lg border border-[#1E2E4A] bg-[#0A111F] p-4 space-y-3">
-              <div className="text-xs font-semibold text-[#F1F5F9]">
-                2. Vincular Título Oficial (Valoração Automática pelo PU do Tesouro)
+              <div className="text-xs font-semibold text-white">
+                2. Vincular Título Oficial (Valoração Automática pelo PU)
               </div>
-              <p className="text-[11px] text-[#94A3B8]">
-                Informe o título e a quantidade de frações que você possui (ex.: 1,25 título); o sistema calculará o saldo atual automaticamente pelo PU Venda oficial do Tesouro Transparente.
-              </p>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <div className="sm:col-span-2">
                   <select
                     value={syncOfferKey || (offers[0] ? `${offers[0].tipoTitulo}||${offers[0].dataVencimento}` : "")}
                     onChange={(e) => setSyncOfferKey(e.target.value)}
-                    className="w-full rounded border border-[#1E2E4A] bg-[#111C31] px-2.5 py-1.5 text-xs text-[#F1F5F9]"
+                    className="w-full rounded border border-[#1E2E4A] bg-[#111C31] px-2.5 py-2 text-xs text-white"
                   >
                     {offers.map((o) => (
                       <option
@@ -506,43 +673,43 @@ export function MinhaCarteiraView({ offers = [] }: MinhaCarteiraViewProps) {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] text-[#94A3B8]">Quantidade de Títulos</label>
+                  <label className="block text-xs text-[#94A3B8]">Quantidade de Títulos</label>
                   <input
                     type="number"
                     min={0.01}
                     step={0.01}
                     value={syncQty}
                     onChange={(e) => setSyncQty(Number(e.target.value))}
-                    className="w-full rounded border border-[#1E2E4A] bg-[#111C31] px-2.5 py-1.5 font-mono text-xs text-[#F1F5F9]"
+                    className="w-full rounded border border-[#1E2E4A] bg-[#111C31] px-2.5 py-2 font-mono text-xs text-white"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] text-[#94A3B8]">Valor Aplicado (R$)</label>
+                  <label className="block text-xs text-[#94A3B8]">Valor Aplicado (R$)</label>
                   <input
                     type="number"
                     min={1}
                     step={50}
                     value={syncInvested}
                     onChange={(e) => setSyncInvested(Number(e.target.value))}
-                    className="w-full rounded border border-[#1E2E4A] bg-[#111C31] px-2.5 py-1.5 font-mono text-xs text-[#F1F5F9]"
+                    className="w-full rounded border border-[#1E2E4A] bg-[#111C31] px-2.5 py-2 font-mono text-xs text-white"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] text-[#94A3B8]">Corretora</label>
+                  <label className="block text-xs text-[#94A3B8]">Corretora</label>
                   <input
                     type="text"
                     value={syncInstitution}
                     onChange={(e) => setSyncInstitution(e.target.value)}
-                    className="w-full rounded border border-[#1E2E4A] bg-[#111C31] px-2.5 py-1.5 text-xs text-[#F1F5F9]"
+                    className="w-full rounded border border-[#1E2E4A] bg-[#111C31] px-2.5 py-2 text-xs text-white"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] text-[#94A3B8]">Data Aplicação</label>
+                  <label className="block text-xs text-[#94A3B8]">Data Aplicação</label>
                   <input
                     type="date"
                     value={syncAppDate}
                     onChange={(e) => setSyncAppDate(e.target.value)}
-                    className="w-full rounded border border-[#1E2E4A] bg-[#111C31] px-2.5 py-1.5 font-mono text-xs text-[#F1F5F9]"
+                    className="w-full rounded border border-[#1E2E4A] bg-[#111C31] px-2.5 py-2 font-mono text-xs text-white"
                   />
                 </div>
               </div>
@@ -554,7 +721,7 @@ export function MinhaCarteiraView({ offers = [] }: MinhaCarteiraViewProps) {
                   const [tipo, venc] = chosenKey.split("||");
                   const offer = offers.find((o) => o.tipoTitulo === tipo && o.dataVencimento === venc);
                   if (!offer) return;
-                  const res = await fetch("/api/portfolio/import-tesouro", {
+                  const res = await authFetch("/api/portfolio/import-tesouro", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
@@ -575,11 +742,11 @@ export function MinhaCarteiraView({ offers = [] }: MinhaCarteiraViewProps) {
                     }),
                   });
                   if (res.ok) {
-                    setImportSuccess(`${offer.tipoTitulo} vinculado com cotação automática do Tesouro Transparente.`);
+                    setImportSuccess(`${offer.tipoTitulo} vinculado com PU automático.`);
                     await loadAll();
                   }
                 }}
-                className="rounded-lg bg-[#2563EB] px-3 py-2 text-xs font-semibold text-white hover:bg-[#1D4ED8]"
+                className="min-h-[44px] rounded-lg bg-[#D6A84B] px-4 py-2 text-xs font-bold text-[#0A111F] hover:bg-[#F0D48A]"
               >
                 Vincular Posição com PU Oficial
               </button>
@@ -587,15 +754,21 @@ export function MinhaCarteiraView({ offers = [] }: MinhaCarteiraViewProps) {
           </div>
 
           {importSuccess && (
-            <div className="rounded-lg border border-[#10B981]/40 bg-[#10B981]/10 px-3 py-2 text-xs text-[#34D399]">
+            <div className="rounded-lg border border-[#22C55E]/40 bg-[#22C55E]/10 px-3 py-2 text-xs text-[#4ADE80]">
               {importSuccess}
             </div>
           )}
         </div>
       )}
 
+      {statusMessage && (
+        <div className="rounded-xl border border-[#22C55E]/40 bg-[#22C55E]/10 p-3 text-xs text-[#4ADE80]">
+          {statusMessage}
+        </div>
+      )}
+
       {error && (
-        <div className="rounded-xl border border-[#EF4444]/40 bg-[#EF4444]/10 p-4 text-sm text-[#FCA5A5]">
+        <div className="rounded-xl border border-[#F87171]/40 bg-[#F87171]/10 p-4 text-sm text-[#FCA5A5]">
           {error}
         </div>
       )}
@@ -604,35 +777,44 @@ export function MinhaCarteiraView({ offers = [] }: MinhaCarteiraViewProps) {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-xl border border-[#1E2E4A] bg-[#111C31] p-4">
           <div className="text-xs text-[#94A3B8]">Total Aplicado</div>
-          <div className="mt-1 font-mono text-2xl font-bold text-[#F1F5F9]">
+          <div className="mt-1 font-mono text-2xl font-bold tabular-nums text-white">
             {brl(summary?.totalInvested ?? 0)}
           </div>
-          <div className="mt-1 text-[11px] text-[#64748B]">
-            {summary?.assets.length ?? 0} posições ativas
+          <div className="mt-1 text-xs text-[#94A3B8]">
+            {summary?.assets.length ?? 0} posições · {lotValuation?.lots.length ?? 0} lotes ativos
           </div>
         </div>
         <div className="rounded-xl border border-[#1E2E4A] bg-[#111C31] p-4">
-          <div className="text-xs text-[#94A3B8]">Patrimônio Atual Estimado</div>
-          <div className="mt-1 font-mono text-2xl font-bold text-[#10B981]">
-            {brl(summary?.totalEstimatedGross ?? 0)}
+          <div className="text-xs text-[#94A3B8]">Patrimônio Bruto / Líquido</div>
+          <div className="mt-1 font-mono text-2xl font-bold tabular-nums text-[#4ADE80]">
+            {brl(summary?.totalEstimatedNet ?? 0)}
           </div>
-          <div className="mt-1 font-mono text-xs text-[#10B981]">
-            {signedBrl(summary?.totalEstimatedGainReais ?? 0)} ({signedPct(summary?.totalEstimatedGainPct ?? 0)})
+          <div className="mt-1 inline-flex items-center gap-1 font-mono text-xs tabular-nums text-[#CBD5E1]">
+            {(summary?.totalEstimatedGainReais ?? 0) >= 0 ? (
+              <ArrowUpRight className="h-3.5 w-3.5 text-[#4ADE80]" />
+            ) : (
+              <ArrowDownRight className="h-3.5 w-3.5 text-[#F87171]" />
+            )}
+            Bruto {brl(summary?.totalEstimatedGross ?? 0)} ({signedPct(summary?.totalEstimatedGainPct ?? 0)})
           </div>
         </div>
         <div className="rounded-xl border border-[#1E2E4A] bg-[#111C31] p-4">
           <div className="text-xs text-[#94A3B8]">Rentabilidade Média Ponderada</div>
-          <div className="mt-1 font-mono text-2xl font-bold text-[#3B82F6]">
+          <div className="mt-1 font-mono text-2xl font-bold tabular-nums text-[#F0D48A]">
             {pct(summary?.weightedAnnualPct ?? 0)} a.a.
           </div>
-          <div className="mt-1 text-[11px] text-[#64748B]">
+          <div className="mt-1 text-xs tabular-nums text-[#94A3B8]">
             Ref. CDI vigente: {pct(summary?.cdiReferencePct)}
           </div>
         </div>
         <div className="rounded-xl border border-[#1E2E4A] bg-[#111C31] p-4">
-          <div className="text-xs text-[#94A3B8]">Movimentações Registradas</div>
-          <div className="mt-1 font-mono text-2xl font-bold text-[#F1F5F9]">{transactions.length}</div>
-          <div className="mt-1 text-[11px] text-[#64748B]">Aportes e resgates no SQLite</div>
+          <div className="text-xs text-[#94A3B8]">Impostos & Custódia Estimados</div>
+          <div className="mt-1 font-mono text-2xl font-bold tabular-nums text-[#F87171]">
+            -{brl(summary?.totalEstimatedTaxAndCustody ?? 0)}
+          </div>
+          <div className="mt-1 text-xs text-[#94A3B8]">
+            {transactions.length} movimentações registradas
+          </div>
         </div>
       </div>
 
@@ -642,14 +824,14 @@ export function MinhaCarteiraView({ offers = [] }: MinhaCarteiraViewProps) {
         className="rounded-xl border border-[#1E2E4A] bg-[#111C31] p-5 space-y-4"
       >
         <div className="flex items-center justify-between">
-          <h2 className="font-['Plus_Jakarta_Sans'] text-sm font-semibold text-[#F1F5F9]">
+          <h2 className="font-['Plus_Jakarta_Sans'] text-sm font-semibold text-white">
             {editingId ? "Editar Ativo da Carteira" : "Cadastrar Novo Ativo na Carteira"}
           </h2>
           {editingId && (
             <button
               type="button"
               onClick={resetForm}
-              className="text-xs text-[#94A3B8] hover:text-white"
+              className="min-h-[36px] text-xs font-semibold text-[#CBD5E1] hover:text-white"
             >
               Cancelar edição
             </button>
@@ -665,7 +847,7 @@ export function MinhaCarteiraView({ offers = [] }: MinhaCarteiraViewProps) {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Ex.: Tesouro IPCA+ 2035"
-              className="w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 text-xs text-[#F1F5F9]"
+              className="w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 text-xs text-white"
             />
           </div>
           <div>
@@ -673,7 +855,7 @@ export function MinhaCarteiraView({ offers = [] }: MinhaCarteiraViewProps) {
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              className="w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 text-xs text-[#F1F5F9]"
+              className="w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 text-xs text-white"
             >
               {CATEGORIES.map((c) => (
                 <option key={c} value={c}>
@@ -690,7 +872,7 @@ export function MinhaCarteiraView({ offers = [] }: MinhaCarteiraViewProps) {
               value={institution}
               onChange={(e) => setInstitution(e.target.value)}
               placeholder="Ex.: Banco Inter, XP, BTG"
-              className="w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 text-xs text-[#F1F5F9]"
+              className="w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 text-xs text-white"
             />
           </div>
           <div>
@@ -702,7 +884,7 @@ export function MinhaCarteiraView({ offers = [] }: MinhaCarteiraViewProps) {
               step={0.01}
               value={investedAmount}
               onChange={(e) => setInvestedAmount(Number(e.target.value))}
-              className="w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 font-mono text-xs text-[#F1F5F9]"
+              className="w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 font-mono text-xs text-white"
             />
           </div>
 
@@ -713,7 +895,7 @@ export function MinhaCarteiraView({ offers = [] }: MinhaCarteiraViewProps) {
               type="date"
               value={applicationDate}
               onChange={(e) => setApplicationDate(e.target.value)}
-              className="w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 font-mono text-xs text-[#F1F5F9]"
+              className="w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 font-mono text-xs text-white"
             />
           </div>
           <div>
@@ -721,7 +903,7 @@ export function MinhaCarteiraView({ offers = [] }: MinhaCarteiraViewProps) {
             <select
               value={indexer}
               onChange={(e) => setIndexer(e.target.value)}
-              className="w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 text-xs text-[#F1F5F9]"
+              className="w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 text-xs text-white"
             >
               {INDEXERS.map((i) => (
                 <option key={i} value={i}>
@@ -738,7 +920,7 @@ export function MinhaCarteiraView({ offers = [] }: MinhaCarteiraViewProps) {
               value={contractedRate}
               onChange={(e) => setContractedRate(e.target.value)}
               placeholder="Ex.: 105% CDI ou IPCA + 6,5%"
-              className="w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 text-xs text-[#F1F5F9]"
+              className="w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 text-xs text-white"
             />
           </div>
           <div>
@@ -750,7 +932,7 @@ export function MinhaCarteiraView({ offers = [] }: MinhaCarteiraViewProps) {
               step={0.01}
               value={rateValue}
               onChange={(e) => setRateValue(Number(e.target.value))}
-              className="w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 font-mono text-xs text-[#F1F5F9]"
+              className="w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 font-mono text-xs text-white"
             />
           </div>
 
@@ -760,7 +942,7 @@ export function MinhaCarteiraView({ offers = [] }: MinhaCarteiraViewProps) {
               type="date"
               value={maturityDate}
               onChange={(e) => setMaturityDate(e.target.value)}
-              className="w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 font-mono text-xs text-[#F1F5F9]"
+              className="w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 font-mono text-xs text-white"
             />
           </div>
           <div>
@@ -771,7 +953,7 @@ export function MinhaCarteiraView({ offers = [] }: MinhaCarteiraViewProps) {
               step={0.01}
               value={quantity}
               onChange={(e) => setQuantity(Number(e.target.value))}
-              className="w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 font-mono text-xs text-[#F1F5F9]"
+              className="w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 font-mono text-xs text-white"
             />
           </div>
           <div className="sm:col-span-2 flex items-end gap-3">
@@ -782,12 +964,12 @@ export function MinhaCarteiraView({ offers = [] }: MinhaCarteiraViewProps) {
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Liquidez, objetivos ou anotações pessoais"
-                className="w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 text-xs text-[#F1F5F9]"
+                className="w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 text-xs text-white"
               />
             </div>
             <button
               type="submit"
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1D4ED8]"
+              className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-lg bg-[#D6A84B] px-4 py-2 text-xs font-bold text-[#0A111F] hover:bg-[#F0D48A]"
             >
               <Plus className="h-4 w-4" />
               {editingId ? "Salvar Alterações" : "Adicionar Ativo"}
@@ -796,17 +978,17 @@ export function MinhaCarteiraView({ offers = [] }: MinhaCarteiraViewProps) {
         </div>
       </form>
 
-      {/* Modal / Card de Movimentação */}
+      {/* Movimentação */}
       {txAsset && (
         <form
           onSubmit={handleSaveTransaction}
-          className="rounded-xl border border-[#2563EB] bg-[#111C31] p-5 space-y-4"
+          className="rounded-xl border border-[#D6A84B] bg-[#111C31] p-5 space-y-4"
         >
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-[#F1F5F9]">
+            <h3 className="text-sm font-semibold text-white">
               Registrar Movimentação em {txAsset.name}
             </h3>
-            <button type="button" onClick={() => setTxAsset(null)} className="text-xs text-[#94A3B8]">
+            <button type="button" onClick={() => setTxAsset(null)} className="text-xs text-[#CBD5E1]">
               Fechar
             </button>
           </div>
@@ -816,10 +998,10 @@ export function MinhaCarteiraView({ offers = [] }: MinhaCarteiraViewProps) {
               <select
                 value={txType}
                 onChange={(e) => setTxType(e.target.value as "APORTE" | "RESGATE")}
-                className="w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 text-xs text-[#F1F5F9]"
+                className="w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 text-xs text-white"
               >
-                <option value="APORTE">Aporte Adicional (+)</option>
-                <option value="RESGATE">Resgate (-)</option>
+                <option value="APORTE">Aporte Adicional (+ novo lote)</option>
+                <option value="RESGATE">Resgate (- baixa FIFO/PEPS)</option>
               </select>
             </div>
             <div>
@@ -831,7 +1013,7 @@ export function MinhaCarteiraView({ offers = [] }: MinhaCarteiraViewProps) {
                 step={0.01}
                 value={txAmount}
                 onChange={(e) => setTxAmount(Number(e.target.value))}
-                className="w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 font-mono text-xs text-[#F1F5F9]"
+                className="w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 font-mono text-xs text-white"
               />
             </div>
             <div>
@@ -841,7 +1023,7 @@ export function MinhaCarteiraView({ offers = [] }: MinhaCarteiraViewProps) {
                 type="date"
                 value={txDate}
                 onChange={(e) => setTxDate(e.target.value)}
-                className="w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 font-mono text-xs text-[#F1F5F9]"
+                className="w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 font-mono text-xs text-white"
               />
             </div>
             <div className="flex items-end gap-2">
@@ -850,11 +1032,11 @@ export function MinhaCarteiraView({ offers = [] }: MinhaCarteiraViewProps) {
                 value={txNotes}
                 onChange={(e) => setTxNotes(e.target.value)}
                 placeholder="Motivo (opcional)"
-                className="w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 text-xs text-[#F1F5F9]"
+                className="w-full rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 text-xs text-white"
               />
               <button
                 type="submit"
-                className="shrink-0 rounded-lg bg-[#10B981] px-4 py-2 text-xs font-semibold text-white hover:bg-[#059669]"
+                className="min-h-[44px] shrink-0 rounded-lg bg-[#22C55E] px-4 py-2 text-xs font-bold text-[#0A111F] hover:bg-[#4ADE80]"
               >
                 Confirmar
               </button>
@@ -868,13 +1050,13 @@ export function MinhaCarteiraView({ offers = [] }: MinhaCarteiraViewProps) {
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-[#1E2E4A] bg-[#0D1628] text-[11px] font-semibold text-[#94A3B8] uppercase">
+              <tr className="border-b border-[#1E2E4A] bg-[#0D1628] text-xs font-semibold text-[#94A3B8] uppercase">
                 <th className="px-4 py-3">Ativo / Instituição</th>
                 <th className="px-4 py-3">Classe</th>
                 <th className="px-4 py-3">Taxa Contratada</th>
                 <th className="px-4 py-3">Aplicação / Venc.</th>
                 <th className="px-4 py-3 text-right">Aplicado</th>
-                <th className="px-4 py-3 text-right">Estimado Atual</th>
+                <th className="px-4 py-3 text-right">Bruto / Líq. Estimado</th>
                 <th className="px-4 py-3 text-right">Retorno</th>
                 <th className="px-4 py-3 text-right">Ações</th>
               </tr>
@@ -890,51 +1072,57 @@ export function MinhaCarteiraView({ offers = [] }: MinhaCarteiraViewProps) {
               {!loading && summary?.assets.length === 0 && (
                 <tr>
                   <td colSpan={8} className="px-4 py-8 text-center text-[#94A3B8]">
-                    Sua carteira ainda está vazia. Utilize o formulário acima para registrar seus ativos locais no SQLite.
+                    Sua carteira ainda está vazia. Utilize o formulário acima para registrar seus ativos e lotes no SQLite.
                   </td>
                 </tr>
               )}
               {summary?.assets.map((a) => (
                 <tr key={a.id} className="hover:bg-[#17243E]/60">
                   <td className="px-4 py-3">
-                    <div className="font-medium text-[#F1F5F9]">{a.name}</div>
-                    <div className="text-[11px] text-[#64748B]">{a.institution}</div>
+                    <div className="font-medium text-white">{a.name}</div>
+                    <div className="text-xs text-[#94A3B8]">{a.institution}</div>
                   </td>
                   <td className="px-4 py-3 text-[#CBD5E1]">{a.category}</td>
-                  <td className="px-4 py-3 font-mono text-[#3B82F6]">
+                  <td className="px-4 py-3 font-mono text-[#7DD3FC]">
                     {a.contracted_rate} ({a.indexer})
                   </td>
-                  <td className="px-4 py-3 font-mono text-[11px] text-[#94A3B8]">
+                  <td className="px-4 py-3 font-mono text-xs tabular-nums text-[#94A3B8]">
                     {fmtDate(a.application_date)} → {a.maturity_date ? fmtDate(a.maturity_date) : "Liquidez"}
                   </td>
-                  <td className="px-4 py-3 text-right font-mono tabular-nums text-[#F1F5F9]">
+                  <td className="px-4 py-3 text-right font-mono tabular-nums text-white">
                     {brl(a.invested_amount)}
                   </td>
-                  <td className="px-4 py-3 text-right font-mono font-semibold tabular-nums text-[#F1F5F9]">
+                  <td className="px-4 py-3 text-right font-mono font-semibold tabular-nums text-white">
                     <div>{brl(a.estimatedGrossValue)}</div>
-                    {a.valuationSource && (
-                      <div className="font-sans text-[10px] font-normal text-[#64748B]">
-                        {a.valuationSource}
-                      </div>
-                    )}
+                    <div className="font-sans text-xs font-normal text-[#4ADE80] tabular-nums">
+                      Líq.: {brl(a.estimatedNetValue)}
+                    </div>
                   </td>
                   <td
                     className={`px-4 py-3 text-right font-mono font-semibold tabular-nums ${
-                      a.estimatedGainPct >= 0 ? "text-[#10B981]" : "text-[#EF4444]"
+                      a.estimatedGainPct >= 0 ? "text-[#4ADE80]" : "text-[#F87171]"
                     }`}
                   >
-                    {signedPct(a.estimatedGainPct)}
+                    <span className="inline-flex items-center gap-1">
+                      {a.estimatedGainPct >= 0 ? (
+                        <ArrowUpRight className="h-3.5 w-3.5" />
+                      ) : (
+                        <ArrowDownRight className="h-3.5 w-3.5" />
+                      )}
+                      {signedPct(a.estimatedGainPct)}
+                    </span>
                   </td>
                   <td className="px-4 py-3 text-right">
-                    <div className="inline-flex items-center gap-2">
+                    <div className="inline-flex items-center gap-1">
                       <button
                         type="button"
                         onClick={() => {
                           setTxAsset(a);
                           setTxType("APORTE");
                         }}
-                        title="Aporte / Resgate"
-                        className="text-[#10B981] hover:text-[#34D399]"
+                        title="Registrar Aporte"
+                        aria-label={`Registrar aporte em ${a.name}`}
+                        className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded text-[#4ADE80] hover:bg-[#22C55E]/10"
                       >
                         <ArrowUpCircle className="h-4 w-4" />
                       </button>
@@ -945,7 +1133,8 @@ export function MinhaCarteiraView({ offers = [] }: MinhaCarteiraViewProps) {
                           setTxType("RESGATE");
                         }}
                         title="Registrar Resgate"
-                        className="text-[#F59E0B] hover:text-[#FBBF24]"
+                        aria-label={`Registrar resgate em ${a.name}`}
+                        className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded text-[#FBBF24] hover:bg-[#F59E0B]/10"
                       >
                         <ArrowDownCircle className="h-4 w-4" />
                       </button>
@@ -953,15 +1142,17 @@ export function MinhaCarteiraView({ offers = [] }: MinhaCarteiraViewProps) {
                         type="button"
                         onClick={() => handleEdit(a)}
                         title="Editar"
-                        className="text-[#3B82F6] hover:text-[#60A5FA]"
+                        aria-label={`Editar ${a.name}`}
+                        className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded text-[#7DD3FC] hover:bg-[#38BDF8]/10"
                       >
                         <Edit3 className="h-4 w-4" />
                       </button>
                       <button
                         type="button"
-                        onClick={() => void handleDelete(a.id)}
+                        onClick={() => setPendingDeleteId(a.id)}
                         title="Excluir"
-                        className="text-[#EF4444] hover:text-[#F87171]"
+                        aria-label={`Excluir ${a.name}`}
+                        className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded text-[#F87171] hover:bg-[#F87171]/10"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -973,6 +1164,72 @@ export function MinhaCarteiraView({ offers = [] }: MinhaCarteiraViewProps) {
           </table>
         </div>
       </div>
+
+      {/* Tabela de Lotes Individuais (IOF / IR / B3 por Lote) */}
+      {lotValuation && lotValuation.lots.length > 0 && (
+        <div className="rounded-xl border border-[#1E2E4A] bg-[#111C31] overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1E2E4A] px-5 py-3.5">
+            <h2 className="flex items-center gap-2 font-['Plus_Jakarta_Sans'] text-sm font-semibold text-white">
+              <Layers className="h-4 w-4 text-[#D6A84B]" />
+              Posição Detalhada por Lotes Individuais (IR Regressivo e IOF por Data de Aporte)
+            </h2>
+            <span className="font-mono text-xs tabular-nums text-[#F0D48A]">
+              Total Líquido Consolidado: {brl(lotValuation.totalNetValue)}
+            </span>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-[#1E2E4A] bg-[#0D1628] text-xs font-semibold text-[#94A3B8] uppercase">
+                  <th className="px-4 py-2.5">Lote / Ativo</th>
+                  <th className="px-4 py-2.5">Aplicação</th>
+                  <th className="px-4 py-2.5 text-right">Dias</th>
+                  <th className="px-4 py-2.5 text-right">Principal</th>
+                  <th className="px-4 py-2.5 text-right">Bruto</th>
+                  <th className="px-4 py-2.5 text-right">IOF</th>
+                  <th className="px-4 py-2.5 text-right">IR ({`%`})</th>
+                  <th className="px-4 py-2.5 text-right">IR (R$)</th>
+                  <th className="px-4 py-2.5 text-right">Líquido</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#1E2E4A]/60">
+                {lotValuation.lots.map((lot) => (
+                  <tr key={lot.id} className="hover:bg-[#17243E]/60">
+                    <td className="px-4 py-2.5">
+                      <div className="font-medium text-white">{lotAssetNameMap.get(lot.id) ?? `Ativo #${lot.assetId}`}</div>
+                      <div className="font-mono text-xs text-[#94A3B8]">{lot.id}</div>
+                    </td>
+                    <td className="px-4 py-2.5 font-mono tabular-nums text-[#CBD5E1]">
+                      {fmtDate(lot.applicationDate)}
+                    </td>
+                    <td className="px-4 py-2.5 text-right font-mono tabular-nums text-[#94A3B8]">
+                      {lot.calendarDays}d
+                    </td>
+                    <td className="px-4 py-2.5 text-right font-mono tabular-nums text-white">
+                      {brl(lot.principal)}
+                    </td>
+                    <td className="px-4 py-2.5 text-right font-mono tabular-nums text-[#CBD5E1]">
+                      {brl(lot.currentGrossValue)}
+                    </td>
+                    <td className="px-4 py-2.5 text-right font-mono tabular-nums text-[#F87171]">
+                      {brl(lot.iofAmount)}
+                    </td>
+                    <td className="px-4 py-2.5 text-right font-mono tabular-nums text-[#F0D48A]">
+                      {pct(lot.irRate * 100, 1)}
+                    </td>
+                    <td className="px-4 py-2.5 text-right font-mono tabular-nums text-[#F87171]">
+                      {brl(lot.irAmount)}
+                    </td>
+                    <td className="px-4 py-2.5 text-right font-mono font-bold tabular-nums text-[#4ADE80]">
+                      {brl(lot.netValue)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
 
       {/* Gráficos da Carteira */}
       {summary && summary.assets.length > 0 && (
@@ -1007,6 +1264,64 @@ export function MinhaCarteiraView({ offers = [] }: MinhaCarteiraViewProps) {
               ]),
             }}
           />
+        </div>
+      )}
+
+      {/* Auditoria Imutável & Histórico de Backups */}
+      {(auditLogs.length > 0 || backupHistory.length > 0) && (
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+          <div className="rounded-xl border border-[#1E2E4A] bg-[#111C31] p-5 space-y-3">
+            <h2 className="flex items-center gap-2 font-['Plus_Jakarta_Sans'] text-sm font-semibold text-white">
+              <ShieldCheck className="h-4 w-4 text-[#22C55E]" />
+              Trilha de Auditoria Imutável (Últimos Eventos)
+            </h2>
+            <div className="max-h-56 overflow-y-auto space-y-2 text-xs">
+              {auditLogs.slice(0, 15).map((log) => (
+                <div
+                  key={log.id}
+                  className="flex items-center justify-between gap-2 rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2"
+                >
+                  <div>
+                    <span className="font-mono font-bold text-[#F0D48A]">{log.action}</span>
+                    <span className="ml-2 text-[#CBD5E1]">
+                      {log.entity} {log.entity_id ? `#${log.entity_id}` : ""}
+                    </span>
+                  </div>
+                  <span className="font-mono tabular-nums text-[#94A3B8]">
+                    {log.created_at}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-[#1E2E4A] bg-[#111C31] p-5 space-y-3">
+            <h2 className="flex items-center gap-2 font-['Plus_Jakarta_Sans'] text-sm font-semibold text-white">
+              <History className="h-4 w-4 text-[#D6A84B]" />
+              Histórico de Backups & Snapshots Automáticos
+            </h2>
+            <div className="max-h-56 overflow-y-auto space-y-2 text-xs">
+              {backupHistory.length === 0 && (
+                <p className="text-[#94A3B8]">Nenhum backup exportado ou restaurado ainda.</p>
+              )}
+              {backupHistory.map((bk) => (
+                <div
+                  key={bk.id}
+                  className="rounded-lg border border-[#1E2E4A] bg-[#0A111F] px-3 py-2 space-y-1"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono font-bold text-[#7DD3FC]">
+                      {bk.action_type} · {bk.assets_count} ativo(s)
+                    </span>
+                    <span className="font-mono tabular-nums text-[#94A3B8]">{bk.created_at}</span>
+                  </div>
+                  <div className="truncate font-mono text-xs text-[#94A3B8]">
+                    SHA-256: {bk.checksum_sha256}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       )}
     </div>

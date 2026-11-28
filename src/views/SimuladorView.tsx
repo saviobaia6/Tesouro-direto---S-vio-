@@ -1,4 +1,4 @@
-import { Info } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Info } from "lucide-react";
 import type { Data } from "plotly.js-dist-min";
 import { useEffect, useState } from "react";
 import { PlotlyChart } from "../components/PlotlyChart.tsx";
@@ -226,8 +226,8 @@ export function SimuladorView({ offers, macro }: SimuladorViewProps) {
           <button
             type="button"
             onClick={() => setMode("projecao")}
-            className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
-              mode === "projecao" ? "bg-[#2563EB] text-white" : "text-[#94A3B8] hover:text-[#F1F5F9]"
+            className={`min-h-[44px] rounded-md px-3.5 py-2 text-xs font-semibold transition-colors ${
+              mode === "projecao" ? "bg-[#D6A84B] text-[#0A111F]" : "text-[#CBD5E1] hover:text-white"
             }`}
           >
             Projeção Hipotética (Líquida)
@@ -235,8 +235,8 @@ export function SimuladorView({ offers, macro }: SimuladorViewProps) {
           <button
             type="button"
             onClick={() => setMode("backtest")}
-            className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
-              mode === "backtest" ? "bg-[#2563EB] text-white" : "text-[#94A3B8] hover:text-[#F1F5F9]"
+            className={`min-h-[44px] rounded-md px-3.5 py-2 text-xs font-semibold transition-colors ${
+              mode === "backtest" ? "bg-[#D6A84B] text-[#0A111F]" : "text-[#CBD5E1] hover:text-white"
             }`}
           >
             Backtest Histórico Real
@@ -257,10 +257,10 @@ export function SimuladorView({ offers, macro }: SimuladorViewProps) {
                     key={amt}
                     type="button"
                     onClick={() => setValorInicial(amt)}
-                    className={`rounded-lg border px-3 py-1.5 font-mono text-xs font-semibold transition-colors ${
+                    className={`min-h-[44px] rounded-lg border px-3 py-1.5 font-mono text-xs font-semibold tabular-nums transition-colors ${
                       valorInicial === amt
-                        ? "border-[#2563EB] bg-[#2563EB] text-white"
-                        : "border-[#1E2E4A] bg-[#0A111F] text-[#CBD5E1] hover:border-[#3B82F6]"
+                        ? "border-[#D6A84B] bg-[#14243D] text-[#F0D48A]"
+                        : "border-[#1E2E4A] bg-[#0A111F] text-[#CBD5E1] hover:border-[#D6A84B]/60"
                     }`}
                   >
                     {brl(amt)}
@@ -468,54 +468,61 @@ export function SimuladorView({ offers, macro }: SimuladorViewProps) {
             <>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <div className="rounded-xl border border-[#1E2E4A] bg-[#111C31] p-4">
-                  <div className="text-[11px] font-semibold text-[#94A3B8] uppercase">
+                  <div className="text-xs font-semibold text-[#94A3B8] uppercase">
                     Valor Líquido Final
                   </div>
-                  <div className="mt-1.5 font-mono text-2xl font-bold tabular-nums text-[#10B981]">
+                  <div className="mt-1.5 font-mono text-2xl font-bold tabular-nums text-[#22C55E]">
                     {brl(simResult.valorLiquidoFinal)}
                   </div>
-                  <div className="mt-1 font-mono text-xs text-[#10B981]">
+                  <div className="mt-1 inline-flex items-center gap-1 font-mono text-xs tabular-nums text-[#4ADE80]">
+                    <ArrowUpRight className="h-3.5 w-3.5" />
                     {signedBrl(simResult.rentabilidadeLiquidaReais)} ({signedPct(simResult.rentabilidadeLiquidaPct)})
                   </div>
                 </div>
 
                 <div className="rounded-xl border border-[#1E2E4A] bg-[#111C31] p-4">
-                  <div className="text-[11px] font-semibold text-[#94A3B8] uppercase">
+                  <div className="text-xs font-semibold text-[#94A3B8] uppercase">
                     Total Investido / Bruto
                   </div>
                   <div className="mt-1.5 font-mono text-xl font-bold tabular-nums text-[#F1F5F9]">
                     {brl(simResult.totalInvestido)}
                   </div>
-                  <div className="mt-1 font-mono text-xs text-[#3B82F6]">
+                  <div className="mt-1 font-mono text-xs tabular-nums text-[#7DD3FC]">
                     Bruto: {brl(simResult.valorBrutoFinal)} ({signedPct(simResult.rentabilidadeBrutaPct)})
                   </div>
                 </div>
 
                 <div className="rounded-xl border border-[#1E2E4A] bg-[#111C31] p-4">
-                  <div className="text-[11px] font-semibold text-[#94A3B8] uppercase">
+                  <div className="text-xs font-semibold text-[#94A3B8] uppercase">
                     Impostos e Custódia B3
                   </div>
-                  <div className="mt-1.5 font-mono text-xl font-bold tabular-nums text-[#EF4444]">
+                  <div className="mt-1.5 inline-flex items-center gap-1 font-mono text-xl font-bold tabular-nums text-[#F87171]">
+                    <ArrowDownRight className="h-4 w-4" />
                     -{brl(simResult.valorIR + simResult.valorIOF + simResult.taxaCustodiaB3 + simResult.taxasAdicionais)}
                   </div>
-                  <div className="mt-1 text-xs text-[#94A3B8]">
+                  <div className="mt-1 text-xs tabular-nums text-[#CBD5E1]">
                     IR ({pct(simResult.aliquotaIR, 1)}): {brl(simResult.valorIR)} · IOF: {brl(simResult.valorIOF)} · B3:{" "}
                     {brl(simResult.taxaCustodiaB3)}
                   </div>
                 </div>
 
                 <div className="rounded-xl border border-[#1E2E4A] bg-[#111C31] p-4">
-                  <div className="text-[11px] font-semibold text-[#94A3B8] uppercase">
+                  <div className="text-xs font-semibold text-[#94A3B8] uppercase">
                     Ganho Real (Acima do IPCA)
                   </div>
                   <div
-                    className={`mt-1.5 font-mono text-2xl font-bold tabular-nums ${
-                      simResult.ganhoRealReais >= 0 ? "text-[#10B981]" : "text-[#EF4444]"
+                    className={`mt-1.5 inline-flex items-center gap-1 font-mono text-2xl font-bold tabular-nums ${
+                      simResult.ganhoRealReais >= 0 ? "text-[#4ADE80]" : "text-[#F87171]"
                     }`}
                   >
+                    {simResult.ganhoRealReais >= 0 ? (
+                      <ArrowUpRight className="h-5 w-5" />
+                    ) : (
+                      <ArrowDownRight className="h-5 w-5" />
+                    )}
                     {signedPct(simResult.ganhoRealPct)}
                   </div>
-                  <div className="mt-1 font-mono text-xs text-[#CBD5E1]">
+                  <div className="mt-1 font-mono text-xs tabular-nums text-[#CBD5E1]">
                     Poder de compra: {signedBrl(simResult.ganhoRealReais)}
                   </div>
                 </div>
@@ -554,15 +561,73 @@ export function SimuladorView({ offers, macro }: SimuladorViewProps) {
                 }}
               />
 
-              <div className="rounded-xl border border-[#1E2E4A] bg-[#111C31] p-4 text-xs text-[#94A3B8] space-y-1.5">
-                <div className="flex items-center gap-2 font-semibold text-[#CBD5E1]">
-                  <Info className="h-4 w-4 text-[#3B82F6]" />
+              <div className="rounded-xl border border-[#1E2E4A] bg-[#111C31] p-4 text-xs text-[#CBD5E1] space-y-1.5">
+                <div className="flex items-center gap-2 font-semibold text-white">
+                  <Info className="h-4 w-4 text-[#D6A84B]" />
                   Detalhamento Tributário e Metodológico
                 </div>
                 <p>• Tributação: {simResult.regraTributariaAplicada}</p>
                 <p>• Custódia B3: {simResult.regraCustodiaAplicada}</p>
                 <p>• Aviso: {simResult.avisoMetodologico}</p>
               </div>
+
+              {simResult.lotsBreakdown && simResult.lotsBreakdown.length > 1 && (
+                <div className="rounded-xl border border-[#1E2E4A] bg-[#111C31] overflow-hidden">
+                  <div className="border-b border-[#1E2E4A] px-5 py-3">
+                    <h3 className="font-['Plus_Jakarta_Sans'] text-sm font-semibold text-white">
+                      Detalhamento de Tributação por Lote de Aporte ({simResult.lotsBreakdown.length} lotes)
+                    </h3>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs">
+                      <thead>
+                        <tr className="border-b border-[#1E2E4A] bg-[#0D1628] text-xs font-semibold text-[#94A3B8] uppercase">
+                          <th className="px-4 py-2.5">Lote</th>
+                          <th className="px-4 py-2.5">Aplicação</th>
+                          <th className="px-4 py-2.5 text-right">Dias</th>
+                          <th className="px-4 py-2.5 text-right">Principal</th>
+                          <th className="px-4 py-2.5 text-right">Bruto</th>
+                          <th className="px-4 py-2.5 text-right">IOF</th>
+                          <th className="px-4 py-2.5 text-right">Alíquota IR</th>
+                          <th className="px-4 py-2.5 text-right">IR</th>
+                          <th className="px-4 py-2.5 text-right">Líquido</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#1E2E4A]/60">
+                        {simResult.lotsBreakdown.slice(0, 24).map((lot) => (
+                          <tr key={lot.id} className="hover:bg-[#17243E]/60">
+                            <td className="px-4 py-2 font-mono text-[#CBD5E1]">{lot.id}</td>
+                            <td className="px-4 py-2 font-mono tabular-nums text-[#CBD5E1]">
+                              {fmtDate(lot.applicationDate)}
+                            </td>
+                            <td className="px-4 py-2 text-right font-mono tabular-nums text-[#94A3B8]">
+                              {lot.calendarDays}d
+                            </td>
+                            <td className="px-4 py-2 text-right font-mono tabular-nums text-white">
+                              {brl(lot.principal)}
+                            </td>
+                            <td className="px-4 py-2 text-right font-mono tabular-nums text-[#CBD5E1]">
+                              {brl(lot.currentGrossValue)}
+                            </td>
+                            <td className="px-4 py-2 text-right font-mono tabular-nums text-[#F87171]">
+                              {brl(lot.iofAmount)}
+                            </td>
+                            <td className="px-4 py-2 text-right font-mono tabular-nums text-[#F0D48A]">
+                              {pct(lot.irRate * 100, 1)}
+                            </td>
+                            <td className="px-4 py-2 text-right font-mono tabular-nums text-[#F87171]">
+                              {brl(lot.irAmount)}
+                            </td>
+                            <td className="px-4 py-2 text-right font-mono font-bold tabular-nums text-[#4ADE80]">
+                              {brl(lot.netValue)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
             </>
           )}
         </>
@@ -637,37 +702,37 @@ export function SimuladorView({ offers, macro }: SimuladorViewProps) {
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <div className="rounded-xl border border-[#1E2E4A] bg-[#111C31] p-4">
                   <div className="text-xs text-[#94A3B8]">Total Aportado</div>
-                  <div className="mt-1 font-mono text-xl font-bold text-[#F1F5F9]">
+                  <div className="mt-1 font-mono text-xl font-bold tabular-nums text-[#F1F5F9]">
                     {brl(btResult.totalInvestido)}
                   </div>
-                  <div className="mt-1 text-[11px] text-[#64748B]">
+                  <div className="mt-1 text-xs tabular-nums text-[#94A3B8]">
                     {fmtDate(btResult.dataInicioReal)} até {fmtDate(btResult.dataFimReal)}
                   </div>
                 </div>
                 <div className="rounded-xl border border-[#1E2E4A] bg-[#111C31] p-4">
                   <div className="text-xs text-[#94A3B8]">Patrimônio Real a Mercado</div>
-                  <div className="mt-1 font-mono text-xl font-bold text-[#10B981]">
+                  <div className="mt-1 font-mono text-xl font-bold tabular-nums text-[#4ADE80]">
                     {brl(btResult.valorBrutoFinal)}
                   </div>
-                  <div className="mt-1 font-mono text-xs text-[#10B981]">
+                  <div className="mt-1 font-mono text-xs tabular-nums text-[#4ADE80]">
                     {signedPct(btResult.retornoBrutoPct)} bruto no período
                   </div>
                 </div>
                 <div className="rounded-xl border border-[#1E2E4A] bg-[#111C31] p-4">
                   <div className="text-xs text-[#94A3B8]">PU Entrada → PU Atual</div>
-                  <div className="mt-1 font-mono text-lg font-bold text-[#F1F5F9]">
+                  <div className="mt-1 font-mono text-lg font-bold tabular-nums text-[#F1F5F9]">
                     {brl(btResult.puInicial)} → {brl(btResult.puFinal)}
                   </div>
-                  <div className="mt-1 text-[11px] text-[#64748B]">
+                  <div className="mt-1 text-xs text-[#94A3B8]">
                     Preços unitários oficiais do Tesouro
                   </div>
                 </div>
                 <div className="rounded-xl border border-[#1E2E4A] bg-[#111C31] p-4">
                   <div className="text-xs text-[#94A3B8]">Quantidade Acumulada</div>
-                  <div className="mt-1 font-mono text-xl font-bold text-[#3B82F6]">
+                  <div className="mt-1 font-mono text-xl font-bold tabular-nums text-[#7DD3FC]">
                     {btResult.quantidadeFinal.toFixed(4)} un.
                   </div>
-                  <div className="mt-1 text-[11px] text-[#64748B]">
+                  <div className="mt-1 text-xs text-[#94A3B8]">
                     Compras mensais pelo PU Compra Manhã
                   </div>
                 </div>

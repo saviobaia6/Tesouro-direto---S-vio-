@@ -75,9 +75,14 @@ export function downloadCsv(
     }
     return str;
   };
+  const metadataLine = `# SAVIO CDI - Plataforma Inteligente de Investimentos | Exportado em ${new Date().toISOString()}`;
   const csv =
     "\uFEFF" +
-    [headers.map(escapeCell).join(";"), ...rows.map((r) => r.map(escapeCell).join(";"))].join("\r\n");
+    [
+      metadataLine,
+      headers.map(escapeCell).join(";"),
+      ...rows.map((r) => r.map(escapeCell).join(";")),
+    ].join("\r\n");
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
@@ -90,7 +95,13 @@ export function downloadCsv(
 }
 
 export function downloadJson(filename: string, data: unknown): void {
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json;charset=utf-8;" });
+  const payload =
+    data && typeof data === "object" && !Array.isArray(data)
+      ? { exportedBy: "SAVIO CDI", ...data }
+      : { exportedBy: "SAVIO CDI", data };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], {
+    type: "application/json;charset=utf-8;",
+  });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;

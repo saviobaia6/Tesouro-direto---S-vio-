@@ -50,7 +50,7 @@ export function RealtimeVerifyPanel({ autoLoad = false }: RealtimeVerifyPanelPro
           type="button"
           onClick={() => void runCheck()}
           disabled={loading}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#1D4ED8] disabled:opacity-50"
+          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-[#D6A84B] px-4 py-2 text-xs font-bold text-[#0A111F] hover:bg-[#F0D48A] disabled:opacity-50"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
           {loading ? "Consultando Internet..." : "Verificar Agora em Tempo Real"}
@@ -58,7 +58,7 @@ export function RealtimeVerifyPanel({ autoLoad = false }: RealtimeVerifyPanelPro
       </div>
 
       {error && (
-        <div className="rounded-lg border border-[#EF4444]/40 bg-[#EF4444]/10 p-3 text-xs text-[#FCA5A5]">
+        <div role="alert" className="rounded-lg border border-[#F87171]/40 bg-[#DC2626]/15 p-3 text-xs text-[#FCA5A5]">
           {error}
         </div>
       )}
@@ -67,28 +67,28 @@ export function RealtimeVerifyPanel({ autoLoad = false }: RealtimeVerifyPanelPro
         <div className="space-y-4">
           <div className="rounded-lg border border-[#1E2E4A] bg-[#0A111F] p-3.5 text-xs text-[#CBD5E1]">
             <div className="font-semibold text-[#F1F5F9]">{report.resumoTempoReal}</div>
-            <div className="mt-1 font-mono text-[11px] text-[#64748B]">
+            <div className="mt-1 font-mono text-xs tabular-nums text-[#94A3B8]">
               Verificação executada em {fmtDateTime(report.checkedAt)}
             </div>
           </div>
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="rounded-lg border border-[#1E2E4A] bg-[#0A111F] p-4">
-              <div className="text-[11px] font-semibold tracking-wider text-[#94A3B8] uppercase">
+              <div className="metric-label">
                 Dólar PTAX Intraday (Banco Central Olinda)
               </div>
-              <div className="mt-1.5 font-mono text-xl font-bold tabular-nums text-[#10B981]">
+              <div className="mt-1.5 font-mono text-xl font-bold tabular-nums text-[#22C55E]">
                 {report.ptaxIntraday.venda !== null
                   ? `Compra R$ ${num(report.ptaxIntraday.compra, 4)} · Venda R$ ${num(report.ptaxIntraday.venda, 4)}`
                   : "Aguardando boletim do dia"}
               </div>
-              <div className="mt-1 font-mono text-[11px] text-[#64748B]">
+              <div className="mt-1 font-mono text-xs tabular-nums text-[#94A3B8]">
                 Carimbo oficial BCB: {report.ptaxIntraday.dataHora ?? "—"}
               </div>
             </div>
 
             <div className="rounded-lg border border-[#1E2E4A] bg-[#0A111F] p-4">
-              <div className="text-[11px] font-semibold tracking-wider text-[#94A3B8] uppercase">
+              <div className="metric-label">
                 Boletim Focus BCB (Expectativas de Mercado)
               </div>
               {report.focusMercado.length > 0 ? (
@@ -96,17 +96,17 @@ export function RealtimeVerifyPanel({ autoLoad = false }: RealtimeVerifyPanelPro
                   {report.focusMercado.slice(0, 4).map((f) => (
                     <div
                       key={`${f.indicador}-${f.anoReferencia}`}
-                      className="flex items-center justify-between font-mono text-[#CBD5E1]"
+                      className="flex items-center justify-between font-mono tabular-nums text-[#CBD5E1]"
                     >
                       <span>
                         {f.indicador} {f.anoReferencia}
                       </span>
-                      <span className="font-semibold text-[#3B82F6]">{pct(f.mediana)}</span>
+                      <span className="font-semibold text-[#F0D48A]">{pct(f.mediana)}</span>
                     </div>
                   ))}
                 </div>
               ) : (
-                <div className="mt-2 text-xs text-[#64748B]">Expectativas indisponíveis no momento.</div>
+                <div className="mt-2 text-xs text-[#94A3B8]">Expectativas indisponíveis no momento.</div>
               )}
             </div>
           </div>
@@ -114,7 +114,7 @@ export function RealtimeVerifyPanel({ autoLoad = false }: RealtimeVerifyPanelPro
           <div className="overflow-x-auto rounded-lg border border-[#1E2E4A]">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-[#1E2E4A] bg-[#0D1628] text-[11px] font-semibold text-[#94A3B8] uppercase">
+                <tr className="border-b border-[#1E2E4A] bg-[#0D1628] text-xs font-semibold text-[#94A3B8] uppercase">
                   <th className="px-3.5 py-2.5">Fonte Oficial</th>
                   <th className="px-3.5 py-2.5">Cadência</th>
                   <th className="px-3.5 py-2.5 text-right">HTTP / Latência</th>
@@ -124,30 +124,30 @@ export function RealtimeVerifyPanel({ autoLoad = false }: RealtimeVerifyPanelPro
               </thead>
               <tbody className="divide-y divide-[#1E2E4A]/60">
                 {report.fontes.map((f) => (
-                  <tr key={f.id} className="align-top hover:bg-[#17243E]/50">
+                  <tr key={f.id} className="align-top hover:bg-[#14243D]/50">
                     <td className="px-3.5 py-2.5">
                       <div className="font-medium text-[#F1F5F9]">{f.nome}</div>
-                      <div className="text-[11px] text-[#64748B]">{f.observacao}</div>
+                      <div className="text-xs text-[#94A3B8]">{f.observacao}</div>
                     </td>
                     <td className="px-3.5 py-2.5 whitespace-nowrap">
                       <span
                         className={`font-semibold ${
-                          f.isIntradayRealTime ? "text-[#10B981]" : "text-[#3B82F6]"
+                          f.isIntradayRealTime ? "text-[#22C55E]" : "text-[#F0D48A]"
                         }`}
                       >
                         {f.cadencia}
                       </span>
                     </td>
                     <td className="px-3.5 py-2.5 text-right font-mono tabular-nums whitespace-nowrap">
-                      <span className={f.online ? "text-[#10B981]" : "text-[#EF4444]"}>
-                        {f.online ? `HTTP ${f.httpStatus}` : "Falha"}
+                      <span className={f.online ? "text-[#22C55E]" : "text-[#F87171]"}>
+                        {f.online ? `OK · HTTP ${f.httpStatus}` : "Falha"}
                       </span>{" "}
                       <span className="text-[#94A3B8]">· {f.latencyMs} ms</span>
                     </td>
-                    <td className="px-3.5 py-2.5 font-mono text-[11px] text-[#CBD5E1]">
+                    <td className="px-3.5 py-2.5 font-mono text-xs tabular-nums text-[#CBD5E1]">
                       {f.ultimaDataOuHoraRemota ?? "—"}
                     </td>
-                    <td className="px-3.5 py-2.5 font-mono text-[11px] text-[#F1F5F9]">
+                    <td className="px-3.5 py-2.5 font-mono text-xs tabular-nums text-[#F1F5F9]">
                       {f.resumoDadoAoVivo}
                     </td>
                   </tr>

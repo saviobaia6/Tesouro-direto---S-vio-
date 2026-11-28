@@ -109,10 +109,10 @@ export function HistoricoMercadoView({ macro }: HistoricoMercadoViewProps) {
               key={opt.days}
               type="button"
               onClick={() => setWindowDays(opt.days)}
-              className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
+              className={`min-h-[44px] rounded-md px-3.5 py-2 text-xs font-semibold transition-colors ${
                 windowDays === opt.days
-                  ? "bg-[#2563EB] text-white"
-                  : "text-[#94A3B8] hover:text-[#F1F5F9]"
+                  ? "bg-[#D6A84B] text-[#0A111F]"
+                  : "text-[#CBD5E1] hover:text-white"
               }`}
             >
               {opt.label}
@@ -124,27 +124,27 @@ export function HistoricoMercadoView({ macro }: HistoricoMercadoViewProps) {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-xl border border-[#1E2E4A] bg-[#111C31] p-4">
           <div className="text-xs text-[#94A3B8]">Selic Meta Vigente</div>
-          <div className="mt-1 font-mono text-2xl font-bold text-[#F1F5F9]">{pct(macro?.selicMeta)}</div>
-          <div className="mt-1 text-[11px] text-[#64748B]">Data: {fmtDate(macro?.selicMetaDate)}</div>
+          <div className="mt-1 font-mono text-2xl font-bold tabular-nums text-[#F1F5F9]">{pct(macro?.selicMeta)}</div>
+          <div className="mt-1 text-xs tabular-nums text-[#94A3B8]">Data: {fmtDate(macro?.selicMetaDate)}</div>
         </div>
         <div className="rounded-xl border border-[#1E2E4A] bg-[#111C31] p-4">
           <div className="text-xs text-[#94A3B8]">CDI Anualizado</div>
-          <div className="mt-1 font-mono text-2xl font-bold text-[#3B82F6]">
+          <div className="mt-1 font-mono text-2xl font-bold tabular-nums text-[#7DD3FC]">
             {pct(macro?.cdiAnualizado)}
           </div>
-          <div className="mt-1 text-[11px] text-[#64748B]">Data: {fmtDate(macro?.cdiDate)}</div>
+          <div className="mt-1 text-xs tabular-nums text-[#94A3B8]">Data: {fmtDate(macro?.cdiDate)}</div>
         </div>
         <div className="rounded-xl border border-[#1E2E4A] bg-[#111C31] p-4">
           <div className="text-xs text-[#94A3B8]">IPCA Acumulado 12m</div>
-          <div className="mt-1 font-mono text-2xl font-bold text-[#F59E0B]">{pct(macro?.ipca12m)}</div>
-          <div className="mt-1 text-[11px] text-[#64748B]">Ref.: {fmtDate(macro?.ipcaDate)}</div>
+          <div className="mt-1 font-mono text-2xl font-bold tabular-nums text-[#F0D48A]">{pct(macro?.ipca12m)}</div>
+          <div className="mt-1 text-xs tabular-nums text-[#94A3B8]">Ref.: {fmtDate(macro?.ipcaDate)}</div>
         </div>
         <div className="rounded-xl border border-[#1E2E4A] bg-[#111C31] p-4">
           <div className="text-xs text-[#94A3B8]">PTAX Venda</div>
-          <div className="mt-1 font-mono text-2xl font-bold text-[#10B981]">
+          <div className="mt-1 font-mono text-2xl font-bold tabular-nums text-[#4ADE80]">
             R$ {num(macro?.ptaxVenda, 4)}
           </div>
-          <div className="mt-1 text-[11px] text-[#64748B]">Ref.: {fmtDate(macro?.ptaxDate)}</div>
+          <div className="mt-1 text-xs tabular-nums text-[#94A3B8]">Ref.: {fmtDate(macro?.ptaxDate)}</div>
         </div>
       </div>
 
@@ -174,7 +174,7 @@ export function HistoricoMercadoView({ macro }: HistoricoMercadoViewProps) {
               overlaying: "y",
               side: "right",
               gridcolor: "transparent",
-              tickfont: { color: "#EF4444", family: "JetBrains Mono, monospace", size: 11 },
+              tickfont: { color: "#F87171", family: "JetBrains Mono, monospace", size: 12 },
             },
           }}
           source={macro?.source}

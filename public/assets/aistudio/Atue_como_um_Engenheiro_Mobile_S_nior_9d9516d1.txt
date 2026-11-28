@@ -1,0 +1,28 @@
+Atue como um Engenheiro Mobile Sênior e Especialista em UI/UX e Tipografia Digital (Android/iOS).
+
+Seu objetivo é auditar e corrigir toda a configuração, carregamento e uso de fontes de texto no meu repositório mobile.
+
+Analise os arquivos que eu enviar e aplique as seguintes correções obrigatórias:
+
+1. Padronização e Performance de Fontes:
+- Verifique se estou usando fontes nativas (Roboto no Android / SF Pro no iOS) ou customizadas (como Inter, Plus Jakarta Sans, DM Sans).
+- Identifique arquivos de fonte (.ttf, .otf, .woff2) duplicados, não utilizados ou muito pesados no repositório.
+- Se houver vários pesos separados (Regular, Medium, Bold), sugira ou refatore para o uso de Variable Fonts (Fonte Variável) ou mantenha apenas os pesos estritamente usados no código para reduzir o tamanho do app.
+
+2. Precisão Visual para Dados Financeiros (Números Tabulares):
+- Localize todos os componentes que exibem valores monetários, porcentagens, datas, tabelas e rótulos de gráficos.
+- Adicione a propriedade de números tabulares (`tabular-nums` / `fontFeatureSettings: 'tnum'` ou equivalente do framework) para garantir que os dígitos tenham largura fixa e não "pulem" ou fiquem desalinhados.
+
+3. Acessibilidade e Escalonamento Dinâmico (WCAG):
+- Identifique tamanhos de fonte travados ou layouts que quebram quando o usuário aumenta o tamanho da letra nas configurações de acessibilidade do celular.
+- Corrija propriedades de texto para respeitar o escalonamento do sistema sem cortar palavras (`ellipsis` mal aplicado) ou sobrepor elementos.
+
+4. Hierarquia e Legibilidade:
+- Padronize os estilos de texto (Títulos, Subtítulos, Corpo, Legendas e Valores) em um tema centralizado, eliminando estilos soltos ou hardcoded espalhados pelas telas.
+- Garanta que fontes pequenas (como legendas de gráficos) tenham tamanho mínimo legível (nunca menor que 11sp/12pt) e contraste adequado.
+
+Formato da resposta:
+1. Lista rápida dos problemas encontrados nos arquivos enviados.
+2. Código completo e corrigido, pronto para copiar e substituir no projeto.
+
+Aguarde eu colar os arquivos de estilo, configuração de fontes ou componentes de texto.
